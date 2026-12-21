@@ -24,6 +24,7 @@ addEventListener('resize', resize); resize();
 // ---------- Ton ----------
 const Sound = {
   ac: null, master: null, noise: null, timer: null, song: null, step: 0, nextT: 0, beat0: 0, bpm: 120,
+  intensity: 0, bus: null, waves: {}, tickT: new Float64Array(64), tickLen: new Float64Array(64),
   init() {
     if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -51,6 +52,7 @@ const Sound = {
   },
   sfx(name) {
     if (!this.ac) return; const t = this.ac.currentTime + 0.001;
+    if (typeof name === 'object') { this.def(name, t); return; }
     if (name === 'hit') this.tone(520, t, 0.05, 'square', 0.12, 1.5);
     else if (name === 'brick') this.tone(330 + Math.random() * 200, t, 0.07, 'square', 0.14, 0.6);
     else if (name === 'power') { this.tone(523, t, 0.08, 'square', 0.16); this.tone(784, t + 0.08, 0.08, 'square', 0.16); this.tone(1047, t + 0.16, 0.14, 'square', 0.16); }
@@ -62,11 +64,16 @@ const Sound = {
   play(song) {
     this.stop(); if (!this.ac || !song) return;
     this.song = song; this.step = 0; this.bpm = song.bpm; this.nextT = this.ac.currentTime + 0.12; this.beat0 = this.nextT;
+    if (song.tune) this.openBus(song);
     this.timer = setInterval(() => this.schedule(), 25); this.schedule();
   },
-  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.song = null; },
+  stop() {
+    if (this.timer) clearInterval(this.timer); this.timer = null; this.song = null;
+    // Trennen verwirft auch schon eingeplante Töne und das Echo
+    if (this.bus) { this.bus.out.disconnect(); this.bus = null; }
+  },
   schedule() {
-    const s = this.song; if (!s) return; const dt = 60 / this.bpm / 4, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const s = this.song; if (!s) return; if (s.tune) return this.scheduleTune(); const dt = 60 / this.bpm / 4, hz = m => 440 * Math.pow(2, (m - 69) / 12);
     while (this.nextT < this.ac.currentTime + 0.15) {
       const i = this.step, t = this.nextT;
       const l = s.lead[i % s.lead.length]; if (l) this.tone(hz(l), t, dt * (s.leadLen || 1.8), 'square', 0.11);
@@ -79,15 +86,192 @@ const Sound = {
     }
   },
   // hörbare Taktposition in Schlägen (ungefähr um die Ausgabe-Verzögerung korrigiert)
-  beat() { if (!this.ac || !this.song) return -1; const lat = (this.ac.outputLatency || 0) + (this.ac.baseLatency || 0); return (this.ac.currentTime - lat - this.beat0) * this.bpm / 60; }
+  beat() {
+    if (!this.ac || !this.song) return -1;
+    const lat = (this.ac.outputLatency || 0) + (this.ac.baseLatency || 0), now = this.ac.currentTime - lat;
+    if (!this.song.tune) return (now - this.beat0) * this.bpm / 60;
+    // Stücke mit wechselndem Tempo: das zuletzt hörbar begonnene Sechzehntel suchen
+    for (let i = this.step - 1; i >= 0 && i > this.step - 64; i--)
+      if (this.tickT[i % 64] <= now) return (i + Math.min(1, (now - this.tickT[i % 64]) / this.tickLen[i % 64])) / 4;
+    return -1;
+  },
+
+  // ---------- Wellenformen und Effekte (Nachbau von SfxDef) ----------
+  // 'p12' | 'p25' | 'p50' = Pulswellen, 'tri', 'saw', 'sin'
+  setWave(o, name) {
+    if (name === 'tri') o.type = 'triangle'; else if (name === 'sin') o.type = 'sine'; else if (name === 'saw') o.type = 'sawtooth';
+    else {
+      let w = this.waves[name];
+      if (!w) {
+        const d = name === 'p12' ? 0.125 : name === 'p25' ? 0.25 : 0.5, re = new Float32Array(64), im = new Float32Array(64);
+        for (let n = 1; n < 64; n++) { re[n] = 2 * Math.sin(2 * Math.PI * n * d) / (Math.PI * n); im[n] = 4 * Math.pow(Math.sin(Math.PI * n * d), 2) / (Math.PI * n); }
+        w = this.waves[name] = this.ac.createPeriodicWave(re, im, { disableNormalization: true });
+      }
+      o.setPeriodicWave(w);
+    }
+  },
+  gainOf(name) { return { p12: 0.75, p25: 0.7, p50: 0.6, saw: 0.65 }[name] || 1; },
+  def(d, t) {
+    const ac = this.ac, end = t + d.dur, o = ac.createOscillator(), g = ac.createGain();
+    this.setWave(o, d.wave);
+    if (d.arp) for (let i = 0; i < d.arp.length; i++) o.frequency.setValueAtTime(d.f0 * Math.pow(2, d.arp[i] / 12), t + i * d.dur / d.arp.length);
+    else { o.frequency.setValueAtTime(d.f0, t); if (d.f1 !== d.f0) o.frequency.exponentialRampToValueAtTime(d.f1, end); }
+    if (d.vibrato) {
+      const l = ac.createOscillator(), lg = ac.createGain();
+      l.frequency.value = 38 / (2 * Math.PI); lg.gain.value = (d.f0 + d.f1) / 2 * 0.03 * d.vibrato;
+      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end);
+    }
+    // Hüllkurve wie im Original: kurzer Anstieg, dann (1-x)(1-0,3x)
+    if (!d.curve) { const c = d.curve = new Float32Array(64); for (let i = 0; i < 64; i++) { const x = i / 63; c[i] = Math.min(1, x * d.dur * 300) * (1 - x) * (1 - x * 0.3); } }
+    g.gain.value = 0; g.gain.setValueCurveAtTime(d.curve, t, d.dur);
+    const nz = d.noise || 0, og = ac.createGain(); og.gain.value = d.vol * this.gainOf(d.wave) * (1 - nz);
+    o.connect(og); og.connect(g); g.connect(this.master); o.start(t); o.stop(end);
+    if (nz) {
+      const s = ac.createBufferSource(), ng = ac.createGain(); s.buffer = this.noise; ng.gain.value = d.vol * nz;
+      s.connect(ng); ng.connect(g); s.start(t, Math.random() * 0.4, d.dur);
+    }
+  },
+
+  // ---------- Handgeschriebene Stücke (Format wie Tune in der App) ----------
+  parseTune(song) {
+    if (song.parsed) return song.parsed;
+    const T = song.tune, bars = s => s.split('|').map(x => x.trim()).filter(x => x);
+    const note = tok => {
+      if (tok === '.') return -2; if (tok === '-') return -1;
+      let v = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[tok[0]], i = 1;
+      while (tok[i] === '#' || tok[i] === 'b') v += tok[i++] === '#' ? 1 : -1;
+      return 12 * (+tok.slice(i) + 1) + v;
+    };
+    const voice = src => { const b = bars(src), out = new Int16Array(b.length * 16).fill(-2); b.forEach((bar, n) => bar.split(/\s+/).slice(0, 16).forEach((tok, i) => { out[n * 16 + i] = note(tok); })); return out; };
+    return song.parsed = { lead: voice(T.lead), harm: voice(T.harmony), bass: bars(T.bassBars).map(b => b.split(/\s+/)), stabs: bars(T.stabs), kick: bars(T.kickBars), snare: bars(T.snareBars), hat: bars(T.hatBars) };
+  },
+  openBus(song) {
+    this.parseTune(song);
+    const ac = this.ac, out = ac.createGain(), lead = ac.createGain();
+    out.connect(this.master);
+    lead.gain.value = 0.9; lead.connect(out);
+    // Ping-Pong-Echo der Melodie (punktierte Achtel)
+    const dl = ac.createDelay(1), dr = ac.createDelay(1), send = ac.createGain(), fl = ac.createGain(), fr = ac.createGain(), m = ac.createChannelMerger(2), wet = ac.createGain();
+    const fb = song.echo || 0, time = 60 / song.bpm * 0.75;
+    dl.delayTime.value = time; dr.delayTime.value = time; fl.gain.value = fb; fr.gain.value = fb; wet.gain.value = fb * 1.2; send.gain.value = 1 / 0.9;
+    lead.connect(send); send.connect(dl); dl.connect(fl); fl.connect(dr); dr.connect(fr); fr.connect(dl);
+    dl.connect(m, 0, 0); dr.connect(m, 0, 1); m.connect(wet); wet.connect(out);
+    let harm = out;
+    if (ac.createStereoPanner) { harm = ac.createStereoPanner(); harm.pan.value = -0.3; harm.connect(out); }
+    this.bus = { out, lead, harm, dl, dr };
+  },
+  barDur(song, bar) {   // Dauer eines Sechzehntels im Takt 'bar'
+    const bpm = (song.bpm + (song.bpmMax - song.bpm) * Math.max(0, Math.min(1, this.intensity))) * song.tune.barTempo[bar % song.tune.barTempo.length];
+    return 15 / bpm;
+  },
+  scheduleTune() {
+    if (this.nextT < this.ac.currentTime - 0.1) this.nextT = this.ac.currentTime + 0.02;   // nach Aussetzern nicht alles nachholen
+    while (this.nextT < this.ac.currentTime + 0.15) {
+      const P = this.song.parsed, bar = (this.step >> 4) % (P.lead.length >> 4), dt = this.barDur(this.song, bar);
+      this.tickT[this.step % 64] = this.nextT; this.tickLen[this.step % 64] = dt; this.bpm = 15 / dt;
+      this.onTick(bar, this.step % 16, this.nextT, dt);
+      this.step++; this.nextT += dt;
+    }
+  },
+  // Länge eines Tons bis zum nächsten Anschlag oder zur nächsten Pause
+  noteLen(voice, pos) {
+    const n = voice.length; let len = 0, i = pos;
+    do { len += this.barDur(this.song, i >> 4); i = (i + 1) % n; } while (voice[i] === -2 && i !== pos);
+    return len;
+  },
+  voice(dest, midi, t, len, wave, vol, after, hold, release, vib) {
+    const ac = this.ac, o = ac.createOscillator(), g = ac.createGain(), f = 440 * Math.pow(2, (midi - 69) / 12);
+    this.setWave(o, wave); o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    if (len > hold) g.gain.setTargetAtTime(vol * after, t + hold, 0.003);
+    g.gain.setTargetAtTime(0, t + len, release);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + len + release * 6);
+    if (vib && len > 0.22) {
+      const l = ac.createOscillator(), lg = ac.createGain();
+      l.frequency.value = 5.8; lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.2); lg.gain.linearRampToValueAtTime(f * vib, t + 0.45);
+      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + len + release * 6);
+    }
+  },
+  // Schlag mit exponentiell abfallender Lautstärke: Rauschen (hp) oder Sinus (freq, optional von oben fallend)
+  perc(t, vol, decay, hp, freq, drop) {
+    const ac = this.ac, g = ac.createGain(), end = t + decay * 5;
+    g.gain.setValueAtTime(vol, t); g.gain.setTargetAtTime(0, t, decay);
+    g.connect(this.bus.out);
+    if (hp) {
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter();
+      s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = hp; s.connect(f); f.connect(g); s.start(t, Math.random() * 0.5); s.stop(end);
+    } else {
+      const o = ac.createOscillator(); o.frequency.setValueAtTime(freq + (drop || 0), t); if (drop) o.frequency.setTargetAtTime(freq, t, 0.025);
+      o.connect(g); o.start(t); o.stop(end);
+    }
+  },
+  onTick(bar, bt, t, dt) {
+    const s = this.song, T = s.tune, P = s.parsed, x = this.intensity, b = this.bus, pos = bar * 16 + bt;
+    const at = (l, ch) => l[bar % l.length][bt] === ch;
+    const deg = s.progression[bar % s.progression.length], semi = d => s.scale[d % 7] + 12 * Math.floor(d / 7);
+    if (bt === 0) { b.dl.delayTime.setTargetAtTime(dt * 3, t, 0.4); b.dr.delayTime.setTargetAtTime(dt * 3, t, 0.4); }
+    // Akkordtupfer
+    if (at(P.stabs, 'x')) for (let i = 0; i < 3; i++) {
+      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      this.setWave(o, 'p12'); o.frequency.value = 440 * Math.pow(2, (s.root + 12 + semi(deg + 2 * i) - 69) / 12);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.002); g.gain.setTargetAtTime(0, t + 0.002, 1 / 26);
+      o.connect(g); g.connect(b.lead); o.start(t); o.stop(t + 0.25);
+    }
+    // Schlagzeug
+    if (at(P.kick, 'x') || (x > 0.7 && bt === 14)) this.perc(t, 0.55, 1 / 14, 0, T.kickHz, 120);
+    if (at(P.snare, 'x') || (x > 0.85 && bt === 15)) { this.perc(t, 0.2 * T.drumGain, 1 / 18, 1200); this.perc(t, 0.11 * T.drumGain, 1 / 35, 0, 190); }
+    const open = at(P.hat, 'o');
+    if (open || at(P.hat, 'x') || (x > 0.55 && bt % 2 === 1)) this.perc(t, 0.07 * T.drumGain, open ? 0.09 : 0.025, 7000);
+    // Bass: x = Grundton, X = Oktave, 5 = Quinte
+    const bp = P.bass[bar % P.bass.length], tok = bp[bt % bp.length];
+    if (tok !== '.' && tok !== '-') {
+      let hold = 1; while (bt + hold < 16 && bp[(bt + hold) % bp.length] === '.') hold++;
+      const root = s.root - 12 + semi(deg) + 12 * T.bassOctave;
+      const len = hold * dt * 0.78;
+      this.voice(b.out, tok === 'X' ? root + 12 : tok === '5' ? root + 7 : root, t, len, T.bassWave, 0.26 * this.gainOf(T.bassWave) * T.bassGain, 1, len, 0.012, 0);
+    }
+    // Haupt- und zweite Stimme
+    if (P.lead[pos] >= 0) { const w = T.barLeadWave[bar % T.barLeadWave.length]; this.voice(b.lead, P.lead[pos], t, this.noteLen(P.lead, pos), w, 0.17 * this.gainOf(w) * T.leadGain, 0.75, 0.06, 0.009, 0.012 * (s.vibrato || 0)); }
+    if (P.harm[pos] >= 0) this.voice(b.harm, P.harm[pos], t, this.noteLen(P.harm, pos), T.harmonyWave, 0.105 * this.gainOf(T.harmonyWave) * 1.05, 0.7, 0.05, 0.011, 0);
+  }
+};
+
+// ---------- Partikel, Popups, Wackeln (feste Felder, wie beim Host der App) ----------
+const P_MAX = 600, POP_MAX = 24;
+const FX = {
+  x: new Float32Array(P_MAX), y: new Float32Array(P_MAX), vx: new Float32Array(P_MAX), vy: new Float32Array(P_MAX), life: new Float32Array(P_MAX), size: new Float32Array(P_MAX), col: new Array(P_MAX).fill(''), next: 0,
+  px: new Float32Array(POP_MAX), py: new Float32Array(POP_MAX), pl: new Float32Array(POP_MAX), text: new Array(POP_MAX).fill(''), pcol: new Array(POP_MAX).fill(''), pnext: 0, shake: 0,
+  reset() { this.life.fill(0); this.pl.fill(0); this.shake = 0; },
+  step(dt) {
+    for (let i = 0; i < P_MAX; i++) if (this.life[i] > 0) { this.life[i] -= dt; this.vy[i] += U * 1.6 * dt; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; }
+    for (let i = 0; i < POP_MAX; i++) if (this.pl[i] > 0) { this.pl[i] -= dt; this.py[i] -= U * 0.12 * dt; }
+    this.shake = Math.max(0, this.shake - dt * 2.5);
+  },
+  draw(font) {
+    ctx.save();
+    for (let i = 0; i < P_MAX; i++) if (this.life[i] > 0) { ctx.globalAlpha = Math.min(1, this.life[i] * 2); ctx.fillStyle = this.col[i]; ctx.beginPath(); ctx.arc(this.x[i], this.y[i], this.size[i], 0, 7); ctx.fill(); }
+    ctx.font = 'bold ' + Math.round(U * 0.045) + 'px ' + (font || 'monospace'); ctx.textAlign = 'center';
+    for (let i = 0; i < POP_MAX; i++) if (this.pl[i] > 0) { ctx.globalAlpha = Math.min(1, this.pl[i] * 2); ctx.fillStyle = this.pcol[i]; ctx.fillText(this.text[i], this.px[i], this.py[i]); }
+    ctx.restore();
+  }
 };
 
 // ---------- Spiele ----------
 const Arcade = {
   games: {}, list: [], version: '', state: 'MENU', game: null, score: 0, time: 0, best: {},
   register(g) { this.games[g.id] = g; },
+  burst(x, y, color, count) {
+    for (let i = 0, n = Math.min(count || 24, 80); i < n; i++) {
+      const k = FX.next; FX.next = (k + 1) % P_MAX;
+      const a = Math.random() * Math.PI * 2, s = U * (0.2 + Math.random() * 0.9);
+      FX.x[k] = x; FX.y[k] = y; FX.vx[k] = Math.cos(a) * s; FX.vy[k] = Math.sin(a) * s - U * 0.2;
+      FX.life[k] = 0.5 + Math.random() * 0.6; FX.col[k] = color; FX.size[k] = U * (0.006 + Math.random() * 0.012);
+    }
+  },
+  popup(x, y, str, color) { const k = FX.pnext; FX.pnext = (k + 1) % POP_MAX; FX.px[k] = x; FX.py[k] = y; FX.text[k] = str; FX.pcol[k] = color; FX.pl[k] = 0.9; },
+  shake(amount) { FX.shake = Math.max(FX.shake, Math.min(1, amount)); },
   addScore(n) { this.score += n; },
-  gameOver() { if (this.state !== 'PLAY') return; this.state = 'OVER'; Sound.stop(); Sound.sfx('lose'); this.overT = 0;
+  gameOver() { if (this.state !== 'PLAY') return; this.state = 'OVER'; Sound.stop(); if (!this.game.ownOverSound) Sound.sfx('lose'); this.overT = 0;
     const id = this.game.id; if (this.score > (this.best[id] || 0)) { this.best[id] = this.score; try { localStorage.setItem('best_' + id, this.score); } catch (e) {} }
     sendScore(id, this.score); },
   sfx(n) { Sound.sfx(n); }, beat() { return Sound.beat(); },
@@ -125,7 +309,7 @@ function loadAndStart(entry) {
   menuMsg = 'Lade ' + entry.title + ' …';
   loadScript(entry.file).then(() => {
     menuMsg = ''; const g = Arcade.games[entry.id]; if (!g) { menuMsg = 'Spiel fehlerhaft'; return; }
-    Arcade.game = g; Arcade.score = 0; Arcade.time = 0; g.init(Arcade); Arcade.state = 'READY';
+    Arcade.game = g; Arcade.score = 0; Arcade.time = 0; FX.reset(); g.init(Arcade); Arcade.state = 'READY';
   }).catch(() => { menuMsg = 'Spiel nicht ladbar – Internet prüfen'; });
 }
 function toMenu() { Sound.stop(); Arcade.state = 'MENU'; Arcade.game = null; }
@@ -133,25 +317,27 @@ window.onBack = function () { if (Arcade.state === 'MENU') return false; toMenu(
 
 // ---------- Eingabe ----------
 function pos(e) { const dpr = cv.width / innerWidth; return [(e.clientX * dpr - offX) / scale, (e.clientY * dpr - offY) / scale]; }
-function cardRect(i) { const cols = 2, cw = 640, ch = 190, gx = 60, gy = 40; const x0 = (W - cols * cw - (cols - 1) * gx) / 2; return [x0 + (i % cols) * (cw + gx), 210 + Math.floor(i / cols) * (ch + gy), cw, ch]; }
+function cardRect(i) { const cols = 2, cw = 640, ch = 184, gx = 60, gy = 26; const x0 = (W - cols * cw - (cols - 1) * gx) / 2; return [x0 + (i % cols) * (cw + gx), 210 + Math.floor(i / cols) * (ch + gy), cw, ch]; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.init(); const [x, y] = pos(e);
   if (Arcade.state === 'MENU') {
     Arcade.list.forEach((g, i) => { const r = cardRect(i); if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) { Sound.sfx('tap'); startGame(g); } });
   } else if (Arcade.state === 'READY') {
-    Arcade.score = 0; Arcade.time = 0; Arcade.game.init(Arcade); Arcade.state = 'PLAY'; Sound.play(Arcade.game.song); Sound.sfx('ok');
+    Arcade.score = 0; Arcade.time = 0; FX.reset(); Arcade.game.init(Arcade); Arcade.state = 'PLAY'; Sound.intensity = 0; Sound.play(Arcade.game.song); Sound.sfx('ok');
   } else if (Arcade.state === 'PLAY') {
     if (x > W - 110 && y < 90) { toMenu(); return; }
-    Arcade.game.touch && Arcade.game.touch('down', x, y);
+    Arcade.game.touch && Arcade.game.touch('down', x, y, e.pointerId);
   } else if (Arcade.state === 'OVER' && Arcade.overT > 0.6) {
     if (y > H * 0.72) toMenu();
     else if (!checking) { checking = true; scoreMsg = 'Prüfe Verbindung …';
       online().then(ok => { checking = false; if (!ok) { scoreMsg = 'Kein Internet – das nächste Spiel geht erst wieder mit Verbindung'; return; }
-        scoreMsg = ''; Arcade.game.init(Arcade); Arcade.score = 0; Arcade.time = 0; Arcade.state = 'READY'; }); }
+        scoreMsg = ''; FX.reset(); Arcade.game.init(Arcade); Arcade.score = 0; Arcade.time = 0; Arcade.state = 'READY'; }); }
   }
 });
-cv.addEventListener('pointermove', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('move', x, y); } });
-cv.addEventListener('pointerup', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('up', x, y); } });
+cv.addEventListener('pointermove', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('move', x, y, e.pointerId); } });
+cv.addEventListener('pointerup', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('up', x, y, e.pointerId); } });
+// abgebrochene Berührung (Systemgeste): loslassen ohne Ziel
+cv.addEventListener('pointercancel', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) Arcade.game.touch('up', NaN, NaN, e.pointerId); });
 
 // ---------- Schleife ----------
 let last = performance.now(), fps = 60;
@@ -171,9 +357,15 @@ function frame(now) {
     text('Inhalt: ' + (A.version || '–') + ' · ' + Math.round(fps) + ' Bilder/s', W - 20, H - 16, 20, '#8a7aa0', 'right');
   } else {
     const g = A.game;
-    if (A.state === 'PLAY') { A.time += dt; g.update(dt); }
+    if (A.state === 'PLAY') { A.time += dt; g.update(dt); Sound.intensity = g.intensity ? g.intensity() : 0; }
+    FX.step(dt);
+    ctx.save();
+    if (FX.shake > 0) { const m = FX.shake * FX.shake * U * 0.03; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
     g.render(ctx);
-    text(String(A.score), W / 2, 58, 48, '#fff');
+    FX.draw(g.font);
+    ctx.restore();
+    if (g.scoreColor) { ctx.font = 'bold 61px ' + g.font; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.43)'; ctx.fillText(A.score, W / 2 + 4, U * 0.105); ctx.fillStyle = g.scoreColor; ctx.fillText(A.score, W / 2, U * 0.1); }
+    else text(String(A.score), W / 2, 58, 48, '#fff');
     if (A.state === 'PLAY') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(W - 80, 30); ctx.lineTo(W - 40, 70); ctx.moveTo(W - 40, 30); ctx.lineTo(W - 80, 70); ctx.stroke(); }
     if (A.state === 'READY') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); text(g.title.toUpperCase(), W / 2, H * 0.36, 64, '#ff2bd6'); text(g.howTo, W / 2, H * 0.47, 26, '#fff'); text('TIPPEN ZUM STARTEN', W / 2, H * 0.64, 48, '#f9f002'); }
     if (A.state === 'OVER') { A.overT += dt; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H); text('GAME OVER', W / 2, H * 0.36, 72, '#ff3030'); text(A.score + ' Punkte · Bestwert ' + (A.best[g.id] || 0), W / 2, H * 0.48, 34, '#fff'); text('Tippen: noch einmal', W / 2, H * 0.62, 34, '#f9f002'); if (scoreMsg) text(scoreMsg, W / 2, H * 0.71, 22, '#fff'); text('Hier unten tippen: zum Menü', W / 2, H * 0.84, 26, '#00f0ff'); }

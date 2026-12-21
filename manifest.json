@@ -1,7 +1,8 @@
 {
-  "version": "Web-Test 1",
+  "version": "Web-Test 2",
   "games": [
     { "id": "rubber", "title": "Rubber Ballz Web", "file": "rubber.js", "desc": "Breakout: Schläger ziehen, Steine abräumen" },
-    { "id": "takt", "title": "Takt-Test", "file": "takt.js", "desc": "Im Takt tippen – zeigt die Ton-Verzögerung" }
+    { "id": "takt", "title": "Takt-Test", "file": "takt.js", "desc": "Im Takt tippen – zeigt die Ton-Verzögerung" },
+    { "id": "dino", "title": "Dinos Love Balls", "file": "dino.js", "desc": "Wirf jedem Dino den Ball in seiner Wunschfarbe zu" }
   ]
 }
