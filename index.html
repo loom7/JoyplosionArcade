@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Joyplosion Arcade Web-Test</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------------
+// Joyplosion Arcade – Web-Hülle: Menü, Spielfeld 20:9, Eingabe, 8-Bit-Musik und Effekte (WebAudio).
+// Spiele melden sich mit Arcade.register({...}) an und werden laut manifest.json nachgeladen.
+// ---------------------------------------------------------------------------------------------
+const W = 1600, H = 720, U = 720;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let scale = 1, offX = 0, offY = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  scale = Math.min(cv.width / W, cv.height / H); offX = (cv.width - W * scale) / 2; offY = (cv.height - H * scale) / 2;
+}
+addEventListener('resize', resize); resize();
+
+// ---------- Ton ----------
+const Sound = {
+  ac: null, master: null, noise: null, timer: null, song: null, step: 0, nextT: 0, beat0: 0, bpm: 120,
+  init() {
+    if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ac = new AC({ latencyHint: 'interactive' });
+    this.master = this.ac.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ac.destination);
+    const n = this.ac.createBuffer(1, this.ac.sampleRate, this.ac.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = n;
+  },
+  tone(freq, t, dur, type, vol, slide) {
+    const ac = this.ac; if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.setValueAtTime(vol * 0.8, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  },
+  hit(t, dur, vol, hp) {
+    const ac = this.ac; if (!ac) return;
+    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = hp || 1000;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.5, dur + 0.02);
+  },
+  sfx(name) {
+    if (!this.ac) return; const t = this.ac.currentTime + 0.001;
+    if (name === 'hit') this.tone(520, t, 0.05, 'square', 0.12, 1.5);
+    else if (name === 'brick') this.tone(330 + Math.random() * 200, t, 0.07, 'square', 0.14, 0.6);
+    else if (name === 'power') { this.tone(523, t, 0.08, 'square', 0.16); this.tone(784, t + 0.08, 0.08, 'square', 0.16); this.tone(1047, t + 0.16, 0.14, 'square', 0.16); }
+    else if (name === 'lose') this.tone(300, t, 0.5, 'sawtooth', 0.2, 0.25);
+    else if (name === 'tap') this.tone(880, t, 0.04, 'square', 0.15);
+    else if (name === 'ok') { this.tone(660, t, 0.07, 'square', 0.15); this.tone(990, t + 0.07, 0.1, 'square', 0.15); }
+  },
+  // Lied: { bpm, lead:[...], bass:[...], kick:"x...", snare:"....x...", hat:"x.x." }  – Sechzehntel, Töne als MIDI-Nummer oder 0
+  play(song) {
+    this.stop(); if (!this.ac || !song) return;
+    this.song = song; this.step = 0; this.bpm = song.bpm; this.nextT = this.ac.currentTime + 0.12; this.beat0 = this.nextT;
+    this.timer = setInterval(() => this.schedule(), 25); this.schedule();
+  },
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; this.song = null; },
+  schedule() {
+    const s = this.song; if (!s) return; const dt = 60 / this.bpm / 4, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    while (this.nextT < this.ac.currentTime + 0.15) {
+      const i = this.step, t = this.nextT;
+      const l = s.lead[i % s.lead.length]; if (l) this.tone(hz(l), t, dt * (s.leadLen || 1.8), 'square', 0.11);
+      const b = s.bass[i % s.bass.length]; if (b) this.tone(hz(b), t, dt * 1.6, 'triangle', 0.22);
+      const k = i % 16;
+      if (s.kick[k] === 'x') this.tone(150, t, 0.11, 'sine', 0.45, 0.35);
+      if (s.snare[k] === 'x') this.hit(t, 0.1, 0.16, 1500);
+      if (s.hat[k] === 'x') this.hit(t, 0.03, 0.06, 7000);
+      this.step++; this.nextT += dt;
+    }
+  },
+  // hörbare Taktposition in Schlägen (ungefähr um die Ausgabe-Verzögerung korrigiert)
+  beat() { if (!this.ac || !this.song) return -1; const lat = (this.ac.outputLatency || 0) + (this.ac.baseLatency || 0); return (this.ac.currentTime - lat - this.beat0) * this.bpm / 60; }
+};
+
+// ---------- Spiele ----------
+const Arcade = {
+  games: {}, list: [], version: '', state: 'MENU', game: null, score: 0, time: 0, best: {},
+  register(g) { this.games[g.id] = g; },
+  addScore(n) { this.score += n; },
+  gameOver() { if (this.state !== 'PLAY') return; this.state = 'OVER'; Sound.stop(); Sound.sfx('lose'); this.overT = 0;
+    const id = this.game.id; if (this.score > (this.best[id] || 0)) { this.best[id] = this.score; try { localStorage.setItem('best_' + id, this.score); } catch (e) {} }
+    sendScore(id, this.score); },
+  sfx(n) { Sound.sfx(n); }, beat() { return Sound.beat(); },
+  w: W, h: H, u: U
+};
+const loaded = {};
+function loadScript(file) { return new Promise((ok, err) => { if (loaded[file]) return ok(); const s = document.createElement('script'); s.src = file + '?t=' + Date.now(); s.onload = () => { loaded[file] = 1; ok(); }; s.onerror = err; document.head.appendChild(s); }); }
+let menuMsg = 'Lade Spieleliste …';
+fetch('manifest.json?t=' + Date.now()).then(r => r.json()).then(m => {
+  Arcade.version = m.version; Arcade.list = m.games; menuMsg = '';
+  for (const g of m.games) { try { Arcade.best[g.id] = +(localStorage.getItem('best_' + g.id) || 0); } catch (e) {} }
+}).catch(() => { menuMsg = 'Spieleliste nicht erreichbar – Internet prüfen'; });
+
+// ---------- Online-Pflicht und Highscore-Übertragung (über die App-Hülle) ----------
+let scoreMsg = '', playerName = '';
+try { playerName = localStorage.getItem('name') || ''; } catch (e) {}
+// true = Verbindung besteht (dabei holt die Hülle die neuesten Spieldateien und reicht offene Highscores nach)
+function online() {
+  return fetch('__online?t=' + Date.now()).then(r => r.json()).then(j => { if (j.online && !j.pending) scoreMsg = scoreMsg && 'Highscore übertragen'; return !!j.online; })
+    .catch(() => fetch('manifest.json?t=' + Date.now()).then(r => r.ok).catch(() => false));
+}
+function sendScore(id, value) {
+  if (!playerName) { try { playerName = (prompt('Dein Name für die Rangliste?') || '').trim().slice(0, 12); if (playerName) localStorage.setItem('name', playerName); } catch (e) {} }
+  scoreMsg = 'Highscore wird übertragen …';
+  fetch('__score?game=' + encodeURIComponent(id) + '&score=' + value + '&name=' + encodeURIComponent(playerName) + '&t=' + Date.now())
+    .then(r => r.json()).then(j => { scoreMsg = j.pending ? 'Keine Verbindung – Highscore wird bei der nächsten Verbindung übertragen' : 'Highscore übertragen'; })
+    .catch(() => { scoreMsg = 'Keine Verbindung – Highscore wird bei der nächsten Verbindung übertragen'; });
+}
+let checking = false;
+function startGame(entry) {
+  if (checking) return; checking = true; menuMsg = 'Prüfe Verbindung …';
+  online().then(ok => { checking = false; if (!ok) { menuMsg = 'Kein Internet – ein Spiel kann nur mit Verbindung gestartet werden'; return; } loadAndStart(entry); });
+}
+function loadAndStart(entry) {
+  menuMsg = 'Lade ' + entry.title + ' …';
+  loadScript(entry.file).then(() => {
+    menuMsg = ''; const g = Arcade.games[entry.id]; if (!g) { menuMsg = 'Spiel fehlerhaft'; return; }
+    Arcade.game = g; Arcade.score = 0; Arcade.time = 0; g.init(Arcade); Arcade.state = 'READY';
+  }).catch(() => { menuMsg = 'Spiel nicht ladbar – Internet prüfen'; });
+}
+function toMenu() { Sound.stop(); Arcade.state = 'MENU'; Arcade.game = null; }
+window.onBack = function () { if (Arcade.state === 'MENU') return false; toMenu(); return true; };
+
+// ---------- Eingabe ----------
+function pos(e) { const dpr = cv.width / innerWidth; return [(e.clientX * dpr - offX) / scale, (e.clientY * dpr - offY) / scale]; }
+function cardRect(i) { const cols = 2, cw = 640, ch = 190, gx = 60, gy = 40; const x0 = (W - cols * cw - (cols - 1) * gx) / 2; return [x0 + (i % cols) * (cw + gx), 210 + Math.floor(i / cols) * (ch + gy), cw, ch]; }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); Sound.init(); const [x, y] = pos(e);
+  if (Arcade.state === 'MENU') {
+    Arcade.list.forEach((g, i) => { const r = cardRect(i); if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) { Sound.sfx('tap'); startGame(g); } });
+  } else if (Arcade.state === 'READY') {
+    Arcade.score = 0; Arcade.time = 0; Arcade.game.init(Arcade); Arcade.state = 'PLAY'; Sound.play(Arcade.game.song); Sound.sfx('ok');
+  } else if (Arcade.state === 'PLAY') {
+    if (x > W - 110 && y < 90) { toMenu(); return; }
+    Arcade.game.touch && Arcade.game.touch('down', x, y);
+  } else if (Arcade.state === 'OVER' && Arcade.overT > 0.6) {
+    if (y > H * 0.72) toMenu();
+    else if (!checking) { checking = true; scoreMsg = 'Prüfe Verbindung …';
+      online().then(ok => { checking = false; if (!ok) { scoreMsg = 'Kein Internet – das nächste Spiel geht erst wieder mit Verbindung'; return; }
+        scoreMsg = ''; Arcade.game.init(Arcade); Arcade.score = 0; Arcade.time = 0; Arcade.state = 'READY'; }); }
+  }
+});
+cv.addEventListener('pointermove', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('move', x, y); } });
+cv.addEventListener('pointerup', e => { if (Arcade.state === 'PLAY' && Arcade.game.touch) { const [x, y] = pos(e); Arcade.game.touch('up', x, y); } });
+
+// ---------- Schleife ----------
+let last = performance.now(), fps = 60;
+function text(s, x, y, size, col, align) { ctx.font = 'bold ' + size + 'px monospace'; ctx.fillStyle = col; ctx.textAlign = align || 'center'; ctx.fillText(s, x, y); }
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now; fps += (1 / Math.max(dt, 0.001) - fps) * 0.05;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(scale, 0, 0, scale, offX, offY);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  const A = Arcade;
+  if (A.state === 'MENU') {
+    ctx.fillStyle = '#12001f'; ctx.fillRect(0, 0, W, H);
+    text('JOYPLOSION ARCADE', W / 2, 100, 64, '#ff2bd6'); text('Web-Test · Spiele kommen vom Server', W / 2, 150, 28, '#00f0ff');
+    A.list.forEach((g, i) => { const r = cardRect(i); ctx.fillStyle = '#2a0045'; ctx.fillRect(r[0], r[1], r[2], r[3]); ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 4; ctx.strokeRect(r[0], r[1], r[2], r[3]);
+      text(g.title, r[0] + r[2] / 2, r[1] + 75, 42, '#fff'); text(g.desc, r[0] + r[2] / 2, r[1] + 120, 22, '#c9b3e6'); text('Bestwert ' + (A.best[g.id] || 0), r[0] + r[2] / 2, r[1] + 160, 22, '#f9f002'); });
+    if (menuMsg) text(menuMsg, W / 2, H - 90, 28, '#f9f002'); else if (scoreMsg) text(scoreMsg, W / 2, H - 90, 22, '#fff');
+    text('Inhalt: ' + (A.version || '–') + ' · ' + Math.round(fps) + ' Bilder/s', W - 20, H - 16, 20, '#8a7aa0', 'right');
+  } else {
+    const g = A.game;
+    if (A.state === 'PLAY') { A.time += dt; g.update(dt); }
+    g.render(ctx);
+    text(String(A.score), W / 2, 58, 48, '#fff');
+    if (A.state === 'PLAY') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(W - 80, 30); ctx.lineTo(W - 40, 70); ctx.moveTo(W - 40, 30); ctx.lineTo(W - 80, 70); ctx.stroke(); }
+    if (A.state === 'READY') { ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H); text(g.title.toUpperCase(), W / 2, H * 0.36, 64, '#ff2bd6'); text(g.howTo, W / 2, H * 0.47, 26, '#fff'); text('TIPPEN ZUM STARTEN', W / 2, H * 0.64, 48, '#f9f002'); }
+    if (A.state === 'OVER') { A.overT += dt; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H); text('GAME OVER', W / 2, H * 0.36, 72, '#ff3030'); text(A.score + ' Punkte · Bestwert ' + (A.best[g.id] || 0), W / 2, H * 0.48, 34, '#fff'); text('Tippen: noch einmal', W / 2, H * 0.62, 34, '#f9f002'); if (scoreMsg) text(scoreMsg, W / 2, H * 0.71, 22, '#fff'); text('Hier unten tippen: zum Menü', W / 2, H * 0.84, 26, '#00f0ff'); }
+  }
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sound.ac) Sound.ac.suspend(); } else if (Sound.ac) Sound.ac.resume(); });
+</script></body></html>

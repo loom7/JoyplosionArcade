@@ -1,0 +1,7 @@
+{
+  "version": "Web-Test 1",
+  "games": [
+    { "id": "rubber", "title": "Rubber Ballz Web", "file": "rubber.js", "desc": "Breakout: Schläger ziehen, Steine abräumen" },
+    { "id": "takt", "title": "Takt-Test", "file": "takt.js", "desc": "Im Takt tippen – zeigt die Ton-Verzögerung" }
+  ]
+}
