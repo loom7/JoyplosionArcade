@@ -1,5 +1,5 @@
 {
- "version": "Web 0.1",
+ "version": "Web 0.2",
  "files": [
   "audio.js"
  ],
@@ -303,14 +303,14 @@
   },
   {
    "id": 27,
-   "key": "ninjadojo",
-   "title": "Ninja Dojo",
-   "file": "games/ninjadojo.js",
+   "key": "skyflip",
+   "title": "Sky Flip",
+   "file": "games/skyflip.js",
    "portrait": false,
-   "howToDe": "Halten schwingt am Seil zur nächsten Laterne, loslassen springt ab.",
-   "howToEn": "Hold to swing from the next lantern, release to leap.",
-   "accent": "#e8402e",
-   "font": "bold serif"
+   "howToDe": "Links/rechts tippen wechselt die Spur, hoch wischen springt, zwei Finger gegenläufig wischen dreht die Schwerkraft.",
+   "howToEn": "Tap left/right to change lanes, swipe up to jump, swipe two fingers in opposite directions to flip gravity.",
+   "accent": "#ffa3dc",
+   "font": "bold sans-serif"
   },
   {
    "id": 28,
