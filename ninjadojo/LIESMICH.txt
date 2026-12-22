@@ -1,0 +1,5 @@
+Sicherung des Spiels "Ninja Dojo" (Joyplosion Arcade), Stand 22.12.2026, vor dem Ersatz durch "Sky Flip".
+nativ/NinjaDojo.kt   - Kotlin-Fassung (Klasse NinjaDojo, GameInfo id 27, key ninjadojo). Wiederherstellen: nach games/ kopieren und in Games.kt eintragen.
+web/ninjadojo.js     - Web-Fassung (Vertrag der Web-Variante).
+saetze/de|en         - Vorlesesaetze (assets/sentences/<sprache>/ninjadojo.txt).
+bot/                 - Test-Bots (Kotlin und JavaScript).
