@@ -1,8 +1,338 @@
 {
-  "version": "Web-Test 2",
-  "games": [
-    { "id": "rubber", "title": "Rubber Ballz Web", "file": "rubber.js", "desc": "Breakout: Schläger ziehen, Steine abräumen" },
-    { "id": "takt", "title": "Takt-Test", "file": "takt.js", "desc": "Im Takt tippen – zeigt die Ton-Verzögerung" },
-    { "id": "dino", "title": "Dinos Love Balls", "file": "dino.js", "desc": "Wirf jedem Dino den Ball in seiner Wunschfarbe zu" }
-  ]
+ "version": "Web 0.1",
+ "files": [
+  "audio.js"
+ ],
+ "games": [
+  {
+   "id": 0,
+   "key": "shaperunner",
+   "title": "Shape Runner",
+   "file": "games/shaperunner.js",
+   "portrait": false,
+   "howToDe": "Tippen = springen, halten = höher, zweimal = Doppelsprung.",
+   "howToEn": "Tap to jump, hold to jump higher, tap twice to double jump.",
+   "accent": "#05d9e8",
+   "font": "bold monospace"
+  },
+  {
+   "id": 1,
+   "key": "flowerpower",
+   "title": "Flower Power",
+   "file": "games/flowerpower.js",
+   "portrait": false,
+   "howToDe": "Wische, um die Blumenraupe zu lenken – sammle Blüten, meide Dornen, Rand und dich selbst.",
+   "howToEn": "Swipe to steer the flower caterpillar – collect blossoms, avoid thorns, walls and yourself.",
+   "accent": "#ffc93c",
+   "font": "bold cursive"
+  },
+  {
+   "id": 2,
+   "key": "earthlike",
+   "title": "Earth-like",
+   "file": "games/earthlike.js",
+   "portrait": false,
+   "howToDe": "Tippe in den Himmel: Schutzblasen zerstören Meteore – die Kapseln pro Welle sind begrenzt.",
+   "howToEn": "Tap the sky: shield bubbles destroy meteors – your capsules per wave are limited.",
+   "accent": "#5cffb0",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 3,
+   "key": "happyfuture",
+   "title": "Happy Future",
+   "file": "games/happyfuture.js",
+   "portrait": false,
+   "howToDe": "Tippe für einen Schritt nach rechts, wische hoch oder runter zum Ausweichen.",
+   "howToEn": "Tap to hop right, swipe up or down to dodge sideways.",
+   "accent": "#19bfb0",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 4,
+   "key": "darkromance",
+   "title": "Dark Romance",
+   "file": "games/darkromance.js",
+   "portrait": false,
+   "howToDe": "Merke dir die Folge der leuchtenden Rosen und tippe sie nach.",
+   "howToEn": "Remember the order of the glowing roses and tap them back.",
+   "accent": "#d4af37",
+   "font": "italic bold serif"
+  },
+  {
+   "id": 5,
+   "key": "spiritbreeze",
+   "title": "Spirit Breeze",
+   "file": "games/spiritbreeze.js",
+   "portrait": false,
+   "howToDe": "Tippe für Aufwind und schwebe durch die Lücken zwischen Bäumen und Wolken.",
+   "howToEn": "Tap for an updraft and glide through the gaps between trees and clouds.",
+   "accent": "#5fa85a",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 6,
+   "key": "elephantday",
+   "title": "Elephant Day",
+   "file": "games/elephantday.js",
+   "portrait": false,
+   "howToDe": "Ziehe nach links und rechts und fange die Erdnüsse mit dem Rüssel.",
+   "howToEn": "Drag left and right to catch the peanuts with the trunk.",
+   "accent": "#ffc93c",
+   "font": "bold serif"
+  },
+  {
+   "id": 7,
+   "key": "noiricecream",
+   "title": "Noir Ice Cream",
+   "file": "games/noiricecream.js",
+   "portrait": false,
+   "howToDe": "Tippe, um die gleitende Eiskugel genau auf den Turm fallen zu lassen.",
+   "howToEn": "Tap to drop the sliding scoop exactly onto the tower.",
+   "accent": "#b23a44",
+   "font": "italic bold serif"
+  },
+  {
+   "id": 8,
+   "key": "spacerun",
+   "title": "Space Run",
+   "file": "games/spacerun.js",
+   "portrait": false,
+   "howToDe": "Ziehe nach oben oder unten zum Steuern – dein Schiff schießt von selbst.",
+   "howToEn": "Drag up or down to steer – your ship fires on its own.",
+   "accent": "#3cf2ff",
+   "font": "bold monospace"
+  },
+  {
+   "id": 9,
+   "key": "planets",
+   "title": "Planets",
+   "file": "games/planets.js",
+   "portrait": false,
+   "howToDe": "Tippe, um dich abzustoßen, und fliege in den Orbit des nächsten Planeten.",
+   "howToEn": "Tap to launch and fly into the orbit of the next planet.",
+   "accent": "#ffc857",
+   "font": "bold cursive"
+  },
+  {
+   "id": 10,
+   "key": "blackhole",
+   "title": "Black Hole",
+   "file": "games/blackhole.js",
+   "portrait": false,
+   "howToDe": "Ziehe das Schwarze Loch, verschlucke Kleineres und weiche Größerem aus.",
+   "howToEn": "Drag the black hole, swallow smaller things and avoid bigger ones.",
+   "accent": "#ff9a2e",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 11,
+   "key": "monstertrucks",
+   "title": "Monster Trucks",
+   "file": "games/monstertrucks.js",
+   "portrait": false,
+   "howToDe": "Wische hoch oder runter (oder tippe über/unter den Truck), um die Spur zu wechseln. Walze Schrottautos platt, meide Beton und Öl!",
+   "howToEn": "Swipe up or down (or tap above/below the truck) to change lanes. Crush junk cars, avoid concrete and oil!",
+   "accent": "#ff6a00",
+   "font": "italic bold sans-serif"
+  },
+  {
+   "id": 12,
+   "key": "laserlabyrinth",
+   "title": "Laser Labyrinth",
+   "file": "games/laserlabyrinth.js",
+   "portrait": false,
+   "howToDe": "Wische, um die Richtung zu wählen, sammle alle Energiepunkte und meide die Drohnen.",
+   "howToEn": "Swipe to steer, collect every energy dot and dodge the drones.",
+   "accent": "#00f0ff",
+   "font": "bold monospace"
+  },
+  {
+   "id": 13,
+   "key": "cakeworld",
+   "title": "Cakeworld",
+   "file": "games/cakeworld.js",
+   "portrait": false,
+   "howToDe": "Wische über die fliegenden Kuchen – aber nie über verbrannte!",
+   "howToEn": "Swipe across the flying cakes – but never the burnt ones!",
+   "accent": "#ff4f9a",
+   "font": "bold cursive"
+  },
+  {
+   "id": 14,
+   "key": "balloon",
+   "title": "Hit the Balloon",
+   "file": "games/balloon.js",
+   "portrait": false,
+   "howToDe": "Tippe auf die Ballons, aber nie auf die Stachel-Ballons mit Totenkopf!",
+   "howToEn": "Tap the balloons to pop them, but never tap the spiky skull balloons!",
+   "accent": "#ffd23f",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 15,
+   "key": "jellyskyscraper",
+   "title": "Jelly Skyscraper",
+   "file": "games/jellyskyscraper.js",
+   "portrait": false,
+   "howToDe": "Tippe, um das schwingende Wackelpudding-Stockwerk genau auf die schwankende Turmspitze fallen zu lassen.",
+   "howToEn": "Tap to drop the swinging jelly floor right onto the wobbling tower top.",
+   "accent": "#ff3d7f",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 16,
+   "key": "rubberballz",
+   "title": "Rubber Ballz",
+   "file": "games/rubberballz.js",
+   "portrait": false,
+   "howToDe": "Ziehe den Gummischläger nach links und rechts und halte die Bälle im Spiel.",
+   "howToEn": "Drag the rubber paddle left and right and keep the balls bouncing.",
+   "accent": "#ff3d8b",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 17,
+   "key": "dinoballs",
+   "title": "Dinos Love Balls",
+   "file": "games/dinoballs.js",
+   "portrait": false,
+   "howToDe": "Tippe ein Netz an und dann den Dino, der diese Ballfarbe möchte.",
+   "howToEn": "Tap a net, then tap the dino that wants that ball colour.",
+   "accent": "#ffb347",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 18,
+   "key": "shakethebear",
+   "title": "Shake the Bear",
+   "file": "games/shakethebear.js",
+   "portrait": false,
+   "howToDe": "Tippe links oder rechts, um zu schütteln – weiche den Bienenästen aus.",
+   "howToEn": "Tap left or right to shake the tree – dodge the beehive branches.",
+   "accent": "#ffb627",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 19,
+   "key": "endlessspirals",
+   "title": "Endless Spirals",
+   "file": "games/endlessspirals.js",
+   "portrait": false,
+   "howToDe": "Ziehe den Finger nach links oder rechts: Das Dreieck dreht sich wie an einem Drehknopf mit.",
+   "howToEn": "Drag your finger left or right to turn the triangle like a dial.",
+   "accent": "#ff2bd6",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 20,
+   "key": "pixelocean",
+   "title": "Pixel Ocean",
+   "file": "games/pixelocean.js",
+   "portrait": false,
+   "howToDe": "Ziehe das U-Boot nach links und rechts, es feuert von selbst. Tippen feuert sofort.",
+   "howToEn": "Drag the submarine left and right, it fires on its own. Tap to fire at once.",
+   "accent": "#3bf0d6",
+   "font": "bold monospace"
+  },
+  {
+   "id": 21,
+   "key": "haunteddisco",
+   "title": "Haunted Disco",
+   "file": "games/haunteddisco.js",
+   "portrait": true,
+   "howToDe": "Tippe die Bahn, wenn ein Gespenst die Leuchtlinie erreicht.",
+   "howToEn": "Tap the lane when a ghost reaches the glowing line.",
+   "accent": "#3dffa8",
+   "font": "italic 900 sans-serif"
+  },
+  {
+   "id": 22,
+   "key": "cowscantswim",
+   "title": "Cows Can Not Swim",
+   "file": "games/cowscantswim.js",
+   "portrait": false,
+   "howToDe": "Tippe ein Kälbchen an, zieh es in den Stall mit gleichem Muster, bevor es ins Planschbecken springt.",
+   "howToEn": "Tap and drag each calf into the barn with the same pattern before it jumps into a pool.",
+   "accent": "#ffb547",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 23,
+   "key": "robotfactory",
+   "title": "Robot Factory",
+   "file": "games/robotfactory.js",
+   "portrait": false,
+   "howToDe": "Wische oder tippe oben/unten, um jedes Teil in die Kiste seiner Farbe zu sortieren – Goldteile durchlaufen lassen.",
+   "howToEn": "Swipe or tap up/down to sort each part into the crate of its color – let gold parts pass.",
+   "accent": "#ffb020",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 24,
+   "key": "pizzarush",
+   "title": "Pizza Rush",
+   "file": "games/pizzarush.js",
+   "portrait": true,
+   "howToDe": "Ziehe auf der Straße zum Ausweichen, tippe links oder rechts auf die Häuser zum Werfen.",
+   "howToEn": "Drag on the street to dodge, tap the houses left or right to throw a pizza.",
+   "accent": "#e63b2e",
+   "font": "bold serif"
+  },
+  {
+   "id": 25,
+   "key": "volcanojump",
+   "title": "Volcano Jump",
+   "file": "games/volcanojump.js",
+   "portrait": false,
+   "howToDe": "Halte links oder rechts, um zu lenken – spring immer höher, die Lava steigt!",
+   "howToEn": "Hold left or right to steer – jump ever higher, the lava is rising!",
+   "accent": "#ff7a1a",
+   "font": "900 sans-serif"
+  },
+  {
+   "id": 26,
+   "key": "piratecannons",
+   "title": "Pirate Cannons",
+   "file": "games/piratecannons.js",
+   "portrait": false,
+   "howToDe": "Ziehe nach hinten zum Zielen, lass los zum Feuern – versenke die Schiffe vor dem Hafen.",
+   "howToEn": "Pull back to aim, release to fire – sink the ships before they reach the harbor.",
+   "accent": "#FFC94A",
+   "font": "bold serif"
+  },
+  {
+   "id": 27,
+   "key": "ninjadojo",
+   "title": "Ninja Dojo",
+   "file": "games/ninjadojo.js",
+   "portrait": false,
+   "howToDe": "Halten schwingt am Seil zur nächsten Laterne, loslassen springt ab.",
+   "howToEn": "Hold to swing from the next lantern, release to leap.",
+   "accent": "#e8402e",
+   "font": "bold serif"
+  },
+  {
+   "id": 28,
+   "key": "arcticpenguins",
+   "title": "Arctic Penguins",
+   "file": "games/arcticpenguins.js",
+   "portrait": false,
+   "howToDe": "Halten zum Rutschen, loslassen zum Fliegen – lande sanft auf Abhängen.",
+   "howToEn": "Hold to dive and slide, release to fly – land smoothly on downhill slopes.",
+   "accent": "#7cf5c4",
+   "font": "bold sans-serif"
+  },
+  {
+   "id": 29,
+   "key": "bubblegarden",
+   "title": "Bubble Garden",
+   "file": "games/bubblegarden.js",
+   "portrait": false,
+   "howToDe": "Ziehe zum Zielen, lass los zum Schießen, drei gleiche Blüten platzen.",
+   "howToEn": "Drag to aim, release to shoot, three matching blossoms pop.",
+   "accent": "#ff7eb6",
+   "font": "bold sans-serif"
+  }
+ ]
 }

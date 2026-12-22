@@ -4,9 +4,11 @@
 (function () {
   // ---------- Soundtrack (Noten unverändert aus dem Original) ----------
   const song = {
-    bpm: 150, bpmMax: 165, root: 53, scale: [0, 2, 4, 5, 7, 9, 11],
+    bpm: 150, bpmMax: 165, root: 53, scale: Scales.MAJOR,
     progression: [3, 0, 3, 3, 3, 0, 3, 4, 5, 0, 3, 0, 3, 3, 3, 0],
-    echo: 0.15, vibrato: 0.4,
+    leadWave: Wave.PULSE25, bassWave: Wave.TRI, arpWave: Wave.PULSE12,
+    drums: Drums.ROCK, bassStyle: BassStyle.OOMPAH,
+    swing: 0, density: 0.55, leadOctave: 1, echo: 0.15, vibrato: 0.4, seed: 1,
     tune: {
       lead: `
                 f5 . . . . . bb5 . - . f5 . - . g5 . |
@@ -50,20 +52,21 @@
       snareBars: "................ | ................ | ....x.......x... | ....x.......x... | ....x.......x... | ....x.......xxxx | ........x....... | ........x....... | ........x....... | ........x...xxxx | ....x.......x... | ....x.......x.x. | ....x.......x... | ....x.......x.x. | ....x.......x... | ....x.......xxxx",
       hatBars: "..o...o...o...o. | ..o...o...o...o. | ..o...o...o...o. | ..o...o...o...o. | x.o.x.o.x.o.x.o. | x.o.x.o.x.o.x.o. | x.o.x.o.x.o.x.o. | x.o.x.o.x.o.x.o. | x.o.x.o.x.o.x.o. | x.o.x.o.x.o.x.o. | xxoxxxoxxxoxxxox | xxoxxxoxxxoxxxox | xxoxxxoxxxoxxxox | xxoxxxoxxxoxxxox | xxoxxxoxxxoxxxox | xxoxxxoxxxoxxxox",
       barTempo: [1, 1, 1, 1, 1, 1, 0.867, 0.867, 0.867, 0.867, 1, 1, 1, 1, 1, 1],
-      barLeadWave: ['p25', 'p25', 'p25', 'p25', 'p25', 'p25', 'p50', 'p50', 'p50', 'p50', 'p25', 'p25', 'p25', 'p25', 'p25', 'p25'],
-      harmonyWave: 'p50', bassWave: 'tri', bassOctave: 1, bassGain: 0.85, leadGain: 1.3, drumGain: 1.3, kickHz: 85
+      barLeadWave: [Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE50, Wave.PULSE50, Wave.PULSE50, Wave.PULSE50, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25, Wave.PULSE25],
+      harmonyWave: Wave.PULSE50, harmonyAlways: true, noArp: true, autoFill: false,
+      bassOctave: 1, bassGain: 0.85, leadGain: 1.3, drumGain: 1.3, kickHz: 85
     }
   };
   // ---------- Effekte (wie das sfx-Array des Originals) ----------
   const SFX = [
-    { wave: 'sin', f0: 320, f1: 760, dur: 0.13, vol: 0.18, noise: 0.35 },                  // 0 Wurf
-    { wave: 'sin', f0: 1150, f1: 1900, dur: 0.12, vol: 0.22, vibrato: 0.5 },               // 1 Fang-Quietschen
-    { wave: 'p50', f0: 660, f1: 660, dur: 0.32, vol: 0.2, arp: [0, 4, 7, 12, 16] },        // 2 Jubel
-    { wave: 'tri', f0: 260, f1: 120, dur: 0.08, vol: 0.25 },                               // 3 Plopp
-    { wave: 'p25', f0: 520, f1: 300, dur: 0.28, vol: 0.17, vibrato: 0.7 },                 // 4 verdutzt
-    { wave: 'tri', f0: 520, f1: 230, dur: 0.55, vol: 0.28, vibrato: 0.45 },                // 5 traurig
-    { wave: 'sin', f0: 600, f1: 950, dur: 0.06, vol: 0.16 },                               // 6 Netz greifen
-    { wave: 'tri', f0: 523, f1: 523, dur: 0.9, vol: 0.3, arp: [12, 7, 4, 0] }              // 7 Ende
+    { wave: Wave.SINE, f0: 320, f1: 760, dur: 0.13, vol: 0.18, noise: 0.35 },                // 0 Wurf
+    { wave: Wave.SINE, f0: 1150, f1: 1900, dur: 0.12, vol: 0.22, vibrato: 0.5 },             // 1 Fang-Quietschen
+    { wave: Wave.PULSE50, f0: 660, f1: 660, dur: 0.32, vol: 0.2, arp: [0, 4, 7, 12, 16] },   // 2 Jubel
+    { wave: Wave.TRI, f0: 260, f1: 120, dur: 0.08, vol: 0.25 },                              // 3 Plopp
+    { wave: Wave.PULSE25, f0: 520, f1: 300, dur: 0.28, vol: 0.17, vibrato: 0.7 },            // 4 verdutzt
+    { wave: Wave.TRI, f0: 520, f1: 230, dur: 0.55, vol: 0.28, vibrato: 0.45 },               // 5 traurig
+    { wave: Wave.SINE, f0: 600, f1: 950, dur: 0.06, vol: 0.16 },                             // 6 Netz greifen
+    { wave: Wave.TRI, f0: 523, f1: 523, dur: 0.9, vol: 0.3, arp: [12, 7, 4, 0] }             // 7 Ende
   ];
 
   // ---------- Farben ----------
@@ -71,16 +74,14 @@
   const DINO = ['#86d654', '#f4d24e', '#4fd6b8', '#b7a0f5', '#e8c99a'];
   const DINO_DARK = ['#4e9e2e', '#c9a22a', '#2a9c84', '#7f66d0', '#b98f5c'];
   const BELLY = '#fff6dc', INK = '#2a2433', WHITE = '#ffffff', WOOD = '#c98b55', WOOD_D = '#8a5532', WOOD_L = '#e2b27c', PATH_C = '#f3e4bc';
-  const SEL = '#ffd83a', ACCENT2 = '#ff8fb1';
+  const SEL = '#ffd83a', ACCENT2 = '#ff8fb1', CLOUD = 'rgba(255,255,255,0.95)';
   const OL = 0.055;   // Konturbreite in lokalen Dino-Einheiten
-  const FONT = 'casual, "Comic Neue", "Comic Sans MS", sans-serif';
   const PI = Math.PI, RAD = PI / 180, TAU = PI * 2;
-  const sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hypot = Math.hypot, rnd = Math.random;
+  const sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hypot = Math.hypot;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  const rndInt = n => Math.floor(rnd() * n);
 
   // ---------- Geometrie ----------
-  let A, w, h, u, fw, topB, sillTop, glassL, glassR, nearG, farG, netY, netS, sky = null;
+  let host, w, h, u, fontQ = null, fontHud = '', fw, topB, sillTop, glassL, glassR, nearG, farG, netY, netS, sky = null;
   const netX = [0, 0, 0];
 
   // ---------- Zustand ----------
@@ -104,7 +105,10 @@
   const cloudX = arr(4), cloudY = arr(4), cloudS = arr(4);
 
   function reset() {
-    w = A.w; h = A.h; u = A.u; sky = null;
+    host = game.host;
+    w = host.w; h = host.h; u = host.u; sky = null;
+    fontHud = 'bold ' + u * 0.05 + 'px sans-serif';
+    fontQ = [1, 0.62, 0.95].map(m => [0.205, 0.135].map(k => 'bold ' + u * k * m * 0.5 + 'px sans-serif'));
     fw = w * 0.08; topB = h * 0.125; sillTop = h * 0.765;
     glassL = fw; glassR = w - fw;
     nearG = h * 0.73; farG = h * 0.505;
@@ -121,7 +125,7 @@
   // ================= Logik =================
   const diff = () => clamp(t / 100, 0, 1);
   const groundOf = i => dLane[i] === 0 ? nearG : farG;
-  const sfx = i => A.sfx(SFX[i]);
+  const sfx = i => host.sfx(i);
 
   function spawnDino() {
     let slot = -1, active = 0;
@@ -130,15 +134,16 @@
     const maxActive = Math.trunc(3 + d * 6 + clamp((t - 100) / 30, 0, 3));
     if (slot < 0 || active >= maxActive) return false;
     let type = 0;
-    const q = rnd();
+    const r = host.rnd;
+    const q = r.nextFloat();
     // Abwechslung kommt früh: Babys ab 8 s, Langhälse ab 16 s, Doppelwünsche ab 24 s, Raptoren ab 36 s
     if (t > 16 && q < 0.14) type = 3;
     else if (t > 36 && q < 0.29) type = 2;
     else if (t > 24 && q < 0.45) type = 4;
     else if (t > 8 && q < 0.58) type = 1;
-    let lane = (t > 7 && rnd() < 0.45) ? 1 : 0;
+    let lane = (t > 7 && r.nextFloat() < 0.45) ? 1 : 0;
     if (type === 3) lane = 0;
-    const dir = (t < 10 || rnd() < 0.5) ? 1 : -1;
+    const dir = (t < 10 || r.nextFloat() < 0.5) ? 1 : -1;
     const sizeMul = type === 1 ? 0.62 : type === 2 ? 0.95 : 1;
     const s = (lane === 0 ? u * 0.205 : u * 0.135) * sizeMul;
     const margin = type === 3 ? s * 1.9 : s * 1.3;
@@ -151,9 +156,9 @@
     const spMul = type === 1 ? 1.15 : type === 2 ? 1.75 : type === 3 ? 0.62 : type === 4 ? 0.9 : 1;
     const laneMul = lane === 1 ? 0.82 : 1;
     dOn[slot] = true; dType[slot] = type; dLane[slot] = lane; dX[slot] = sx; dDir[slot] = dir;
-    dSpd[slot] = base * spMul * laneMul * (0.9 + 0.2 * rnd());
-    dS[slot] = s; dW1[slot] = rndInt(3); dW2[slot] = type === 4 ? rndInt(3) : -1;
-    dState[slot] = 0; dT[slot] = 0; dPh[slot] = rnd() * 6; dCol[slot] = rndInt(DINO.length);
+    dSpd[slot] = base * spMul * laneMul * (0.9 + 0.2 * r.nextFloat());
+    dS[slot] = s; dW1[slot] = r.nextInt(3); dW2[slot] = type === 4 ? r.nextInt(3) : -1;
+    dState[slot] = 0; dT[slot] = 0; dPh[slot] = r.nextFloat() * 6; dCol[slot] = r.nextInt(DINO.length);
     dHold[slot] = -1; dHopT[slot] = 0; dStartX[slot] = sx;
     dEndX[slot] = dir > 0 ? glassR + margin : glassL - margin;
     dAge[slot] = 0;
@@ -178,7 +183,7 @@
 
   function update(dt) {
     if (over) return;
-    t = A.time;
+    t = host.time;
     const d = diff();
     if (heartFlash > 0) heartFlash -= dt;
     if (plopCd > 0) plopCd -= dt;
@@ -201,7 +206,7 @@
     if (spawnT <= 0) {
       if (spawnDino()) {
         const base = 1.9 - 1.35 * d - 0.25 * clamp((t - 100) / 50, 0, 1);
-        spawnT = base * (0.8 + 0.4 * rnd());
+        spawnT = base * (0.8 + 0.4 * host.rnd.nextFloat());
       } else spawnT = 0.3;
     }
     // Dinos bewegen
@@ -290,23 +295,23 @@
       sfx(1);
       if (dW2[i] >= 0) {
         dW1[i] = dW2[i]; dW2[i] = -1; dHopT[i] = 0.3;
-        A.burst(dCX[i], dCY[i], BALL[c], 10);
+        host.burst(dCX[i], dCY[i], BALL[c], 10);
       } else {
         if (dType[i] === 4) pts += 20 * m;
         dW1[i] = -1; dState[i] = 1; dT[i] = 0; dHopT[i] = 0.57;
         sfx(2);
-        A.burst(dCX[i], dCY[i] - dS[i] * 0.3, '#ff7fb0', 22);
-        A.burst(dCX[i], dCY[i] - dS[i] * 0.3, BALL[c], 12);
+        host.burst(dCX[i], dCY[i] - dS[i] * 0.3, '#ff7fb0', 22);
+        host.burst(dCX[i], dCY[i] - dS[i] * 0.3, BALL[c], 12);
       }
-      A.addScore(pts);
-      A.popup(dCX[i], dCY[i] - dS[i] * 0.9, '+' + pts, WHITE);
-      if (streak % 5 === 0 && streak <= 20) A.popup(w * 0.5, h * 0.24, 'x' + mult() + '!', ACCENT2);
+      host.addScore(pts);
+      host.popup(dCX[i], dCY[i] - dS[i] * 0.9, '+' + pts, WHITE);
+      if (streak % 5 === 0 && streak <= 20) host.popup(w * 0.5, h * 0.24, 'x' + mult() + '!', ACCENT2);
     } else {
       streak = 0;
       dState[i] = 2; dT[i] = 0.55;
       sfx(4);
-      addLoose(fX[k], fY[k], -dDir[i] * u * 0.45 + (rnd() - 0.5) * u * 0.3, -u * 0.9, groundOf(i) - u * 0.005, c, fR[k]);
-      A.popup(dCX[i], dCY[i] - dS[i] * 0.9, '?', '#fff2a8');
+      addLoose(fX[k], fY[k], -dDir[i] * u * 0.45 + (host.rnd.nextFloat() - 0.5) * u * 0.3, -u * 0.9, groundOf(i) - u * 0.005, c, fR[k]);
+      host.popup(dCX[i], dCY[i] - dS[i] * 0.9, '?', '#fff2a8');
     }
   }
 
@@ -315,11 +320,11 @@
     streak = 0;
     heartFlash = 0.6;
     sfx(5);
-    A.shake(0.25);
+    host.shake(0.25);
     const ex = dDir[i] > 0 ? glassR - u * 0.06 : glassL + u * 0.06;
-    A.burst(ex, groundOf(i) - dS[i] * 0.8, '#9fd8ff', 14);
-    A.popup(ex - dDir[i] * u * 0.08, groundOf(i) - dS[i] * 1.2, 'aww', '#bfe6ff');
-    if (lives <= 0) { over = true; sfx(7); A.gameOver(); }
+    host.burst(ex, groundOf(i) - dS[i] * 0.8, '#9fd8ff', 14);
+    host.popup(ex - dDir[i] * u * 0.08, groundOf(i) - dS[i] * 1.2, 'aww', '#bfe6ff');
+    if (lives <= 0) { over = true; sfx(7); host.gameOver(); }
   }
 
   function throwBall(n, tx, ty) {
@@ -348,16 +353,15 @@
   }
 
   // ================= Eingabe =================
-  function touch(type, x, y, id) {
-    if (id === undefined) id = 0;
-    if (type === 'down') {
-      if (over) return;
-      const n = netAt(x, y);
-      if (n >= 0) { sel = n; sfx(6); dragId = id; dragging = true; dragX = x; dragY = y; return; }
-      if (sel >= 0 && !dragging) throwBall(sel, x, y);
-    } else if (type === 'move') {
-      if (dragging && id === dragId) { dragX = x; dragY = y; }
-    } else if (dragging && id === dragId) {
+  function touchDown(id, x, y) {
+    if (over) return;
+    const n = netAt(x, y);
+    if (n >= 0) { sel = n; sfx(6); dragId = id; dragging = true; dragX = x; dragY = y; return; }
+    if (sel >= 0 && !dragging) throwBall(sel, x, y);
+  }
+  function touchMove(id, x, y) { if (dragging && id === dragId) { dragX = x; dragY = y; } }
+  function touchUp(id, x, y) {
+    if (dragging && id === dragId) {
       dragging = false; dragId = -1;
       if (sel >= 0 && y < sillTop - u * 0.03) throwBall(sel, x, y);
     }
@@ -421,7 +425,7 @@
 
   function render(c) {
     ctx = c;
-    const tt = A.time;
+    const tt = host.time;
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.save();
@@ -452,15 +456,10 @@
     const sx = glassL + (glassR - glassL) * 0.16;                                             // Sonne
     circle(sx, h * 0.25, u * 0.1 + sin(tt * 1.3) * u * 0.005, 'rgba(255,243,160,0.333)');
     circle(sx, h * 0.25, u * 0.068, '#ffe27a');
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';                                                 // Wolken
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {                                                             // Wolken
       const x = cloudX[i], y = cloudY[i], s = cloudS[i];
-      // ein gemeinsamer Pfad, damit die Überlappungen nicht doppelt deckend werden
-      ctx.beginPath(); ctx.arc(x, y, s, 0, TAU);
-      ctx.moveTo(x + s * 1.9, y + s * 0.2); ctx.arc(x + s * 1.1, y + s * 0.2, s * 0.8, 0, TAU);
-      ctx.moveTo(x - s * 0.35, y + s * 0.25); ctx.arc(x - s * 1.05, y + s * 0.25, s * 0.7, 0, TAU);
-      ctx.rect(x - s * 1.3, y + s * 0.2, s * 2.7, s * 0.7);
-      ctx.fill();
+      circle(x, y, s, CLOUD); circle(x + s * 1.1, y + s * 0.2, s * 0.8, CLOUD); circle(x - s * 1.05, y + s * 0.25, s * 0.7, CLOUD);
+      roundRect(x - s * 1.7, y, x + s * 1.8, y + s * 0.9, s * 0.45); ctx.fill();
     }
     const vx = w * 0.66;                                                                      // Vulkan + Hügel
     ctx.fillStyle = '#c3b6dc'; ctx.beginPath(); ctx.moveTo(vx - u * 0.42, h * 0.44); ctx.lineTo(vx - u * 0.08, h * 0.25);
@@ -523,7 +522,7 @@
     if (ty === 3) drawLongneck(i, tt, happy, sad, confused); else drawSmallDino(i, tt, happy, sad, confused);
     ctx.restore();
     if (confused) {
-      ctx.font = 'bold ' + Math.round(s * 0.5) + 'px ' + FONT; ctx.textAlign = 'center';
+      ctx.font = fontQ[dType[i] === 1 ? 1 : dType[i] === 2 ? 2 : 0][dLane[i]]; ctx.textAlign = 'center';
       const qx = dX[i] + dir * s * 0.3, qy = g - (ty === 3 ? 2.6 : 1.4) * s;
       ctx.fillStyle = INK; ctx.fillText('?', qx + s * 0.03, qy + s * 0.03);
       ctx.fillStyle = WHITE; ctx.fillText('?', qx, qy);
@@ -743,7 +742,7 @@
     }
     // Hinweis-Pfeil bis zum ersten Wurf
     if (!everThrown && sel < 0) {
-      const ay = sillTop - u * 0.07 + sin(A.time * 6) * u * 0.015;
+      const ay = sillTop - u * 0.07 + sin(host.time * 6) * u * 0.015;
       for (let m = 0; m < 3; m++) for (let pass = 0; pass < 2; pass++) {
         const sc = u * (pass === 0 ? 0.05 : 0.04);
         ctx.save(); ctx.translate(netX[m], ay); ctx.scale(sc, sc);
@@ -780,7 +779,7 @@
     }
     if (streak >= 2) {                                                                        // Serie unten rechts
       if (streak !== lastStreakShown) { lastStreakShown = streak; streakStr = 'x' + mult() + '  (' + streak + ')'; }
-      ctx.font = 'bold ' + Math.round(u * 0.05) + 'px ' + FONT; ctx.textAlign = 'right';
+      ctx.font = fontHud; ctx.textAlign = 'right';
       const tx = w * 0.93, ty = h * 0.945;
       ctx.fillStyle = INK; ctx.fillText(streakStr, tx + u * 0.004, ty + u * 0.005);
       ctx.fillStyle = '#e8731a'; ctx.fillText(streakStr, tx, ty);
@@ -790,13 +789,17 @@
   // Lesezugriff für den Test-Bot (nur Verweise auf die Zustandsfelder)
   const dbg = { dOn, dType, dLane, dW1, dW2, dState, dAge, dCX, dCY, dDir, dSpd, dX, dEndX, netX, netCnt, netY: 0, sel: -1, glassL: 0, glassR: 0, lives: 3, streak: 0 };
 
-  Arcade.register({
-    id: 'dino', title: 'Dinos Love Balls',
-    howTo: 'Tippe ein Netz an und dann den Dino, der diese Ballfarbe möchte.',
-    song, scoreColor: '#ffb347', font: FONT, ownOverSound: true,
-    init(api) { A = api; reset(); },
-    update, render, touch,
+  const game = {
+    info: { id: 17, key: 'dinoballs', title: 'Dinos Love Balls', inspiredBy: 'Tapper (1983) / Carnival (1980)',
+      howToDe: 'Tippe ein Netz an und dann den Dino, der diese Ballfarbe möchte.',
+      howToEn: 'Tap a net, then tap the dino that wants that ball colour.' },
+    theme: { bg: '#2f5d50', panel: 'rgba(31,61,53,0.8)', text: '#fff6e0', accent: '#ffb347', accent2: ACCENT2, font: 'bold sans-serif' },
+    portrait: false,
+    song, sfx: SFX,
+    host: null,
+    reset, update, render, touchDown, touchMove, touchUp,
     intensity: () => diff(),
     debug() { dbg.netY = netY; dbg.sel = sel; dbg.glassL = glassL; dbg.glassR = glassR; dbg.lives = lives; dbg.streak = streak; return dbg; }
-  });
+  };
+  Arcade.register(game);
 })();
