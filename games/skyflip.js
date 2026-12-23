@@ -97,11 +97,11 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         const LANE_W = 0.178      // Spurbreite beim Schiff (Anteil von u)
         const Z5 = 0.625          // Entfernungsmaß der Strichstärken (früherer Kameraabstand 5 statt 8)
         const T_BOOST = 0.75; const T_STICK = 0.55
-        const AHEAD = 100         // sichtbare Reihen voraus bei voller Qualität; ab 45 % davon blendet [fogAt] stufenlos auf 0 aus
+        const AHEAD = 120         // sichtbare Reihen voraus bei voller Qualität; ab 45 % davon blendet [fogAt] stufenlos auf 0 aus
         // Qualitätsstufen 0..2 (host.quality, nur Darstellung): Sichtweite, Einzelheiten, Leuchten; Wechsel gleitend
-        const Q_VIEW = [70, 85, 100], Q_LOD = [0.55, 0.78, 1], Q_GLOW = [0, 0.55, 1]
+        const Q_VIEW = [80, 100, 120], Q_LOD = [0.55, 0.78, 1], Q_GLOW = [0, 0.55, 1]
         const BEHIND = 3
-        const FAR = 80            // ab hier vereinfachte Fernstrecke
+        const FAR = 100           // ab hier vereinfachte Fernstrecke
         const DIST = 8            // Abstand Kamera–Schiff
         const NEAR = 4.0
         const PIF = PI

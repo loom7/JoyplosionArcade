@@ -1,5 +1,5 @@
 {
- "version": "4.0.2",
+ "version": "4.0.3",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -11,10 +11,38 @@
   "musikFolgtTempo": [
    "haunteddisco"
   ],
-  "tagesspiel": {
-   "2026-12-23": "skyflip",
-   "2026-12-30": "pixelocean"
-  }
+  "reihenfolge": [
+   "shaperunner",
+   "flowerpower",
+   "earthlike",
+   "happyfuture",
+   "darkromance",
+   "spiritbreeze",
+   "elephantday",
+   "noiricecream",
+   "spacerun",
+   "planets",
+   "blackhole",
+   "monstertrucks",
+   "laserlabyrinth",
+   "cakeworld",
+   "balloon",
+   "jellyskyscraper",
+   "rubberballz",
+   "dinoballs",
+   "shakethebear",
+   "endlessspirals",
+   "skyflip",
+   "haunteddisco",
+   "cowscantswim",
+   "robotfactory",
+   "pizzarush",
+   "volcanojump",
+   "piratecannons",
+   "pixelocean",
+   "arcticpenguins",
+   "bubblegarden"
+  ]
  },
  "files": [
   "audio.js",
@@ -100,12 +128,13 @@
    "howToDe": "Wische, um die Blumenraupe zu lenken – sammle Blüten, meide Dornen, Rand und dich selbst.",
    "howToEn": "Swipe to steer the flower caterpillar – collect blossoms, avoid thorns, walls and yourself.",
    "theme": {
-    "bg": "#2e1a47",
-    "panel": "rgba(91,42,134,0.8)",
+    "bg": "#35105c",
+    "panel": "rgba(114,32,176,0.8)",
     "text": "#fff4d6",
-    "accent": "#ffc93c",
-    "accent2": "#ff6fb5",
-    "font": "bold cursive"
+    "accent": "#ffc814",
+    "accent2": "#ff86c4",
+    "font": "bold cursive",
+    "kasten": true
    },
    "accent": "#ffc93c",
    "font": "bold cursive"
@@ -121,12 +150,13 @@
    "howToDe": "Tippe in den Himmel: Schutzblasen zerstören Meteore – die Kapseln pro Welle sind begrenzt.",
    "howToEn": "Tap the sky: shield bubbles destroy meteors – your capsules per wave are limited.",
    "theme": {
-    "bg": "#061826",
-    "panel": "rgba(11,46,58,0.8000)",
+    "bg": "#032132",
+    "panel": "rgba(4,66,86,0.8)",
     "text": "#e8fff4",
-    "accent": "#5cffb0",
-    "accent2": "#ff8a3d",
-    "font": "bold sans-serif"
+    "accent": "#3cffa0",
+    "accent2": "#ff8428",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#5cffb0",
    "font": "bold sans-serif"
@@ -142,12 +172,13 @@
    "howToDe": "Tippe für einen Schritt nach rechts, wische hoch oder runter zum Ausweichen.",
    "howToEn": "Tap to hop right, swipe up or down to dodge sideways.",
    "theme": {
-    "bg": "#e6faf6",
+    "bg": "#bdf5ea",
     "panel": "rgba(255,255,255,0.902)",
     "text": "#22305a",
-    "accent": "#19bfb0",
-    "accent2": "#ff7eb6",
-    "font": "bold sans-serif"
+    "accent": "#00857b",
+    "accent2": "#d81f74",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#19bfb0",
    "font": "bold sans-serif"
@@ -163,12 +194,13 @@
    "howToDe": "Merke dir die Folge der leuchtenden Rosen und tippe sie nach.",
    "howToEn": "Remember the order of the glowing roses and tap them back.",
    "theme": {
-    "bg": "#12060a",
-    "panel": "rgba(42,10,20,0.8000)",
+    "bg": "#1c0410",
+    "panel": "rgba(78,8,34,0.8)",
     "text": "#f3e6d0",
-    "accent": "#d4af37",
-    "accent2": "#c0142f",
-    "font": "italic bold serif"
+    "accent": "#f0bd1c",
+    "accent2": "#ff4a62",
+    "font": "italic bold serif",
+    "kasten": true
    },
    "accent": "#d4af37",
    "font": "italic bold serif"
@@ -184,12 +216,13 @@
    "howToDe": "Tippe für Aufwind und schwebe durch die Lücken zwischen Bäumen und Wolken.",
    "howToEn": "Tap for an updraft and glide through the gaps between trees and clouds.",
    "theme": {
-    "bg": "#bfe3ec",
+    "bg": "#93d8f0",
     "panel": "rgba(255,248,234,0.902)",
     "text": "#2e4a36",
-    "accent": "#5fa85a",
-    "accent2": "#f0a955",
-    "font": "bold sans-serif"
+    "accent": "#23801f",
+    "accent2": "#b85a00",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#5fa85a",
    "font": "bold sans-serif"
@@ -205,12 +238,13 @@
    "howToDe": "Ziehe nach links und rechts und fange die Erdnüsse mit dem Rüssel.",
    "howToEn": "Drag left and right to catch the peanuts with the trunk.",
    "theme": {
-    "bg": "#6b2d17",
-    "panel": "rgba(160,54,31,0.8)",
+    "bg": "#6e1e04",
+    "panel": "rgba(166,40,12,0.8)",
     "text": "#fff3d6",
-    "accent": "#ffc93c",
-    "accent2": "#3fc1c9",
-    "font": "bold serif"
+    "accent": "#ffd021",
+    "accent2": "#5ce6ee",
+    "font": "bold serif",
+    "kasten": true
    },
    "accent": "#ffc93c",
    "font": "bold serif"
@@ -229,9 +263,10 @@
     "bg": "#0e0e10",
     "panel": "rgba(28,28,32,0.8666666666666667)",
     "text": "#edeae2",
-    "accent": "#b23a44",
+    "accent": "#e23a4a",
     "accent2": "#9a9a9a",
-    "font": "italic bold serif"
+    "font": "italic bold serif",
+    "kasten": true
    },
    "accent": "#b23a44",
    "font": "italic bold serif"
@@ -373,12 +408,13 @@
    "howToDe": "Tippe auf die Ballons, aber nie auf die Stachel-Ballons mit Totenkopf!",
    "howToEn": "Tap the balloons to pop them, but never tap the spiky skull balloons!",
    "theme": {
-    "bg": "#5bb8f0",
-    "panel": "rgba(184,38,74,0.8667)",
+    "bg": "#259bf0",
+    "panel": "rgba(178,12,56,0.8667)",
     "text": "#ffffff",
-    "accent": "#ffd23f",
-    "accent2": "#ff4f7b",
-    "font": "bold sans-serif"
+    "accent": "#ffdc1c",
+    "accent2": "#9be6ff",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ffd23f",
    "font": "bold sans-serif"
@@ -394,12 +430,13 @@
    "howToDe": "Tippe, um das schwingende Wackelpudding-Stockwerk genau auf die schwankende Turmspitze fallen zu lassen.",
    "howToEn": "Tap to drop the swinging jelly floor right onto the wobbling tower top.",
    "theme": {
-    "bg": "#ffe6f1",
+    "bg": "#ffc4de",
     "panel": "rgba(255,255,255,0.902)",
     "text": "#4a2350",
-    "accent": "#ff3d7f",
-    "accent2": "#22b8a0",
-    "font": "bold sans-serif"
+    "accent": "#dd1059",
+    "accent2": "#007f72",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ff3d7f",
    "font": "bold sans-serif"
@@ -415,12 +452,13 @@
    "howToDe": "Ziehe den Gummischläger nach links und rechts und halte die Bälle im Spiel.",
    "howToEn": "Drag the rubber paddle left and right and keep the balls bouncing.",
    "theme": {
-    "bg": "#241a4d",
-    "panel": "rgba(59,42,120,0.8)",
+    "bg": "#24106e",
+    "panel": "rgba(64,28,160,0.8)",
     "text": "#ffffff",
-    "accent": "#ff3d8b",
-    "accent2": "#ffd93d",
-    "font": "bold sans-serif"
+    "accent": "#ff5a9e",
+    "accent2": "#ffdc1c",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ff3d8b",
    "font": "bold sans-serif"
@@ -436,12 +474,13 @@
    "howToDe": "Tippe ein Netz an und dann den Dino, der diese Ballfarbe möchte.",
    "howToEn": "Tap a net, then tap the dino that wants that ball colour.",
    "theme": {
-    "bg": "#2f5d50",
-    "panel": "rgba(31,61,53,0.8)",
+    "bg": "#156850",
+    "panel": "rgba(10,68,52,0.8)",
     "text": "#fff6e0",
-    "accent": "#ffb347",
-    "accent2": "#ff8fb1",
-    "font": "bold sans-serif"
+    "accent": "#ffb328",
+    "accent2": "#ff94bb",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ffb347",
    "font": "bold sans-serif"
@@ -457,12 +496,13 @@
    "howToDe": "Tippe links oder rechts, um zu schütteln – weiche den Bienenästen aus.",
    "howToEn": "Tap left or right to shake the tree – dodge the beehive branches.",
    "theme": {
-    "bg": "#2b1a12",
-    "panel": "rgba(74,44,23,0.8)",
+    "bg": "#3b1a07",
+    "panel": "rgba(100,46,10,0.8)",
     "text": "#fff1d6",
-    "accent": "#ffb627",
-    "accent2": "#e8603c",
-    "font": "bold sans-serif"
+    "accent": "#ffb80f",
+    "accent2": "#ff7a48",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ffb627",
    "font": "bold sans-serif"
@@ -499,12 +539,13 @@
    "howToDe": "Ziehe das U-Boot nach links und rechts, es feuert von selbst. Tippen feuert sofort.",
    "howToEn": "Drag the submarine left and right, it fires on its own. Tap to fire at once.",
    "theme": {
-    "bg": "#04122a",
-    "panel": "rgba(10,42,74,0.8)",
+    "bg": "#02133b",
+    "panel": "rgba(2,54,114,0.8)",
     "text": "#cff6ff",
-    "accent": "#3bf0d6",
-    "accent2": "#ff7ab6",
-    "font": "bold monospace"
+    "accent": "#16f7d8",
+    "accent2": "#ff66ae",
+    "font": "bold monospace",
+    "kasten": true
    },
    "accent": "#3bf0d6",
    "font": "bold monospace"
@@ -541,12 +582,13 @@
    "howToDe": "Tippe ein Kälbchen an, zieh es in den Stall mit gleichem Muster, bevor es ins Planschbecken springt.",
    "howToEn": "Tap and drag each calf into the barn with the same pattern before it jumps into a pool.",
    "theme": {
-    "bg": "#3f8f45",
-    "panel": "rgba(44,106,49,0.8)",
+    "bg": "#259336",
+    "panel": "rgba(12,84,28,0.8667)",
     "text": "#fffdf2",
-    "accent": "#ffb547",
-    "accent2": "#8ec1ff",
-    "font": "bold sans-serif"
+    "accent": "#ffc526",
+    "accent2": "#a6d6ff",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ffb547",
    "font": "bold sans-serif"
@@ -583,12 +625,13 @@
    "howToDe": "Ziehe auf der Straße zum Ausweichen, tippe links oder rechts auf die Häuser zum Werfen.",
    "howToEn": "Drag on the street to dodge, tap the houses left or right to throw a pizza.",
    "theme": {
-    "bg": "#2a140e",
-    "panel": "rgba(90,42,26,0.867)",
+    "bg": "#3a1206",
+    "panel": "rgba(112,36,10,0.867)",
     "text": "#fff1d6",
-    "accent": "#e63b2e",
-    "accent2": "#4fb35a",
-    "font": "bold serif"
+    "accent": "#ff6a48",
+    "accent2": "#6bdc74",
+    "font": "bold serif",
+    "kasten": true
    },
    "accent": "#e63b2e",
    "font": "bold serif"
@@ -625,12 +668,13 @@
    "howToDe": "Ziehe nach hinten zum Zielen, lass los zum Feuern – versenke die Schiffe vor dem Hafen.",
    "howToEn": "Pull back to aim, release to fire – sink the ships before they reach the harbor.",
    "theme": {
-    "bg": "#0E2A3F",
-    "panel": "rgba(59,36,20,0.8)",
+    "bg": "#06304f",
+    "panel": "rgba(84,42,12,0.8)",
     "text": "#F6E7C1",
-    "accent": "#FFC94A",
-    "accent2": "#E0482F",
-    "font": "bold serif"
+    "accent": "#ffca26",
+    "accent2": "#ff7252",
+    "font": "bold serif",
+    "kasten": true
    },
    "accent": "#FFC94A",
    "font": "bold serif"
@@ -646,12 +690,13 @@
    "howToDe": "Links/rechts tippen: Spur. Hoch wischen: Sprung. Leiste unten oder Doppeltipp mit zwei Fingern: umdrehen.",
    "howToEn": "Tap left/right: change lane. Swipe up: jump. Bar below or two-finger double tap: flip.",
    "theme": {
-    "bg": "#120b33",
-    "panel": "rgba(42,28,102,0.8)",
+    "bg": "#13063f",
+    "panel": "rgba(62,22,148,0.8)",
     "text": "#ffffff",
-    "accent": "#ffa3dc",
-    "accent2": "#7fe8ff",
-    "font": "bold sans-serif"
+    "accent": "#ff58c8",
+    "accent2": "#2fe2ff",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#ffa3dc",
    "font": "bold sans-serif"
@@ -667,12 +712,13 @@
    "howToDe": "Halten zum Rutschen, loslassen zum Fliegen – lande sanft auf Abhängen.",
    "howToEn": "Hold to dive and slide, release to fly – land smoothly on downhill slopes.",
    "theme": {
-    "bg": "#1b1640",
-    "panel": "rgba(42,35,88,0.8)",
+    "bg": "#180e54",
+    "panel": "rgba(46,32,132,0.8)",
     "text": "#f4f8ff",
-    "accent": "#7cf5c4",
-    "accent2": "#ff9e7a",
-    "font": "bold sans-serif"
+    "accent": "#48ffb8",
+    "accent2": "#ff9562",
+    "font": "bold sans-serif",
+    "kasten": true
    },
    "accent": "#7cf5c4",
    "font": "bold sans-serif"
@@ -766,7 +812,7 @@
   ]
  },
  "hashes": {
-  "index.html": "c7f5639a70d85bad",
+  "index.html": "ffbb2a30bb28bf39",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -786,36 +832,36 @@
   "fonts/serif-700i.woff2": "64f4451a93cc7e5d",
   "fonts/symbols-400.woff2": "333495a84d7204ef",
   "fonts/symbols2-400.woff2": "2378f33c1cf66b0f",
-  "thumbs/shaperunner.jpg": "e4ac05cc85b7d03c",
-  "thumbs/flowerpower.jpg": "fed48f935fe7f352",
-  "thumbs/earthlike.jpg": "f3603a7bb5457736",
-  "thumbs/happyfuture.jpg": "95949439e73515f9",
-  "thumbs/darkromance.jpg": "65bddf1470c03700",
-  "thumbs/spiritbreeze.jpg": "6ff7de3f5be86587",
-  "thumbs/elephantday.jpg": "d5960dd35bbeb641",
-  "thumbs/noiricecream.jpg": "339df40bac5cd082",
-  "thumbs/spacerun.jpg": "9321b825c464f87a",
-  "thumbs/planets.jpg": "5cce22a5e135ff24",
-  "thumbs/blackhole.jpg": "c26813443a1aee32",
-  "thumbs/monstertrucks.jpg": "d4978f63cdc56971",
-  "thumbs/laserlabyrinth.jpg": "f229654ec51ea6ee",
-  "thumbs/cakeworld.jpg": "f3933af9abcdc27a",
-  "thumbs/balloon.jpg": "da3fdd3fd8ed9f16",
-  "thumbs/jellyskyscraper.jpg": "a172a063871b5ab4",
-  "thumbs/rubberballz.jpg": "44ab3b85a5cee43a",
-  "thumbs/dinoballs.jpg": "ed762009bd5b25c8",
-  "thumbs/shakethebear.jpg": "59912722b585413b",
-  "thumbs/endlessspirals.jpg": "29ea2546f3c011d6",
-  "thumbs/pixelocean.jpg": "05583d8e6d670c93",
-  "thumbs/haunteddisco.jpg": "f5d247083a8d7de7",
-  "thumbs/cowscantswim.jpg": "d7f1ebad3277b559",
-  "thumbs/robotfactory.jpg": "63e8b8e69d14f400",
-  "thumbs/pizzarush.jpg": "aa15f0e3e2fc292e",
-  "thumbs/volcanojump.jpg": "38687e86f3ece0f8",
-  "thumbs/piratecannons.jpg": "9f87ddad827cc9fb",
-  "thumbs/skyflip.jpg": "c1f23c209a4d9bc6",
-  "thumbs/arcticpenguins.jpg": "56d441e169518571",
-  "thumbs/bubblegarden.jpg": "c73f9d705aafeda7",
+  "thumbs/shaperunner.jpg": "58f1e5b933287d5a",
+  "thumbs/flowerpower.jpg": "8642f98a0d627bb3",
+  "thumbs/earthlike.jpg": "d82bfe0b9f8c8de0",
+  "thumbs/happyfuture.jpg": "d2da1f0497ff86f5",
+  "thumbs/darkromance.jpg": "aa7e58a8dd2a4f44",
+  "thumbs/spiritbreeze.jpg": "9861b15aabc75032",
+  "thumbs/elephantday.jpg": "e1823bf288290281",
+  "thumbs/noiricecream.jpg": "ebb1c969f0a5cc35",
+  "thumbs/spacerun.jpg": "52ad572ea5f4660e",
+  "thumbs/planets.jpg": "ec755c27c3c22423",
+  "thumbs/blackhole.jpg": "1d4fde2bf5df04b9",
+  "thumbs/monstertrucks.jpg": "0871c0a9932b7cef",
+  "thumbs/laserlabyrinth.jpg": "a1bcddba98d598c7",
+  "thumbs/cakeworld.jpg": "3e87eb56ee43e8e4",
+  "thumbs/balloon.jpg": "c19842779d4feeb1",
+  "thumbs/jellyskyscraper.jpg": "7f821feca7b6827e",
+  "thumbs/rubberballz.jpg": "0d947fc3bcd22210",
+  "thumbs/dinoballs.jpg": "17b84baec97f2849",
+  "thumbs/shakethebear.jpg": "875752de6851129f",
+  "thumbs/endlessspirals.jpg": "fb7de246c26c3772",
+  "thumbs/pixelocean.jpg": "9b092ef6ebb17405",
+  "thumbs/haunteddisco.jpg": "ca644e6d50f09363",
+  "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
+  "thumbs/robotfactory.jpg": "541df52239adf514",
+  "thumbs/pizzarush.jpg": "b11fa2f7151cb1f3",
+  "thumbs/volcanojump.jpg": "f2e0ea665516533c",
+  "thumbs/piratecannons.jpg": "62534173bc619960",
+  "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
+  "thumbs/arcticpenguins.jpg": "b3bdde120de14abc",
+  "thumbs/bubblegarden.jpg": "955bc1aaf97381b0",
   "games/shaperunner.js": "e2ff97efe012120b",
   "games/flowerpower.js": "559a4e0dcd6b24ef",
   "games/earthlike.js": "ea7b6d1526c05d88",
@@ -843,7 +889,7 @@
   "games/pizzarush.js": "b15f6a5d18d32bb9",
   "games/volcanojump.js": "e32a6e8d803da6a8",
   "games/piratecannons.js": "ae9012ac66fb7cae",
-  "games/skyflip.js": "7e3d1af16eaec359",
+  "games/skyflip.js": "35cd89d70242428f",
   "games/arcticpenguins.js": "1b6926ee1ce042ac",
   "games/bubblegarden.js": "23fdf39bfe2cf9c8"
  }

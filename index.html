@@ -202,12 +202,16 @@ const maxTries = () => cfg.read <= 0 ? 7 : cfg.lang === 'en' ? 13 : 19;      // 
 const unitStep = () => cfg.lang === 'en' ? 4 : 6;                              // Sätze steigen: Deutsch alle 6 Versuche, Englisch alle 4
 const pad2 = n => String(n).padStart(2, '0');
 function today() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-/** Spiel des Tages – für alle Spieler gleich (Tage seit 1.1.1970 nach örtlichem Datum, modulo 30). */
-function todayIndex() {
-  const set = settings().tagesspiel, key = set && set[today()];                 // Ausnahmen je Datum (settings.json)
-  if (key) for (const e of byId) if (e && e.key === key) return e.id;
-  const d = new Date(), days = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); return ((days % GAMES) + GAMES) % GAMES;
+/** Spielfolge (settings.json → reihenfolge) als Spielnummern: gilt für das Tagesspiel und die Spielübersicht gleichermaßen. */
+let order = Array.from({ length: GAMES }, (_, i) => i);
+function buildOrder() {
+  const ids = []; for (const key of settings().reihenfolge || []) { const e = byId.find(x => x && x.key === key); if (e && ids.indexOf(e.id) < 0) ids.push(e.id); }
+  for (let i = 0; i < GAMES; i++) if (ids.indexOf(i) < 0) ids.push(i);
+  order = ids;
 }
+/** Spiel des Tages – für alle Spieler gleich: Platz in der Spielfolge = Tage seit 1.1.1970 nach örtlichem Datum, modulo 30. */
+function todayPlace() { const d = new Date(), days = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); return ((days % GAMES) + GAMES) % GAMES; }
+function todayIndex() { return order[todayPlace()]; }
 /** Einstellungen aus webport/settings.json (über manifest.json). */
 const NO_SETTINGS = {};
 const settings = () => (manifest && manifest.settings) || NO_SETTINGS;
@@ -591,6 +595,9 @@ function drawBarLines(th) {
 // ---------------------------------------------------------------------------------------------
 const loading = {}, thumbs = [];
 const DEFAULT_THEME = { bg: '#12001f', panel: 'rgba(33,7,56,0.9)', text: '#ffffff', accent: '#ff5be0', accent2: '#00f0ff', font: MONO };
+/** Schrift auf Knöpfen in der Akzentfarbe: Hintergrundfarbe wie bisher, bei zu wenig Kontrast (unter 3) dunkel. */
+const luma = c => { const f = i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(1) + 0.7152 * f(3) + 0.0722 * f(5); };
+const onAccent = th => { if (th.on) return th.on; const a = luma(th.accent), b = luma(th.bg); return th.on = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3 ? th.bg : '#1a1026'; };
 const themeOf = i => byId[i] && byId[i].theme || DEFAULT_THEME;
 const titleOf = i => byId[i] ? byId[i].title : '–';
 const howOf = i => byId[i] ? (cfg.lang === 'en' ? byId[i].howToEn : byId[i].howToDe) : '';
@@ -618,6 +625,7 @@ function boot() {
     .then(ok => ok && fetch('manifest.json?t=' + Date.now()).then(r => r.json()).then(m => {
       manifest = m; version = m.version || ''; for (const g of m.games || []) if (g.id >= 0 && g.id < GAMES) { g.theme = nativeTheme(g.key, g.theme || DEFAULT_THEME); byId[g.id] = g; }
       if (!byId.some(Boolean)) throw new Error('leer');
+      buildOrder();
       for (const f of m.files || []) if (f === 'special.js') loadScript(f).catch(() => {}).then(() => { if (state === MENU && playing !== 'special') setMenuSong(); }); else if (/^cheer.*\.wav$/.test(f)) CHEER.load(f);
       state = MENU; loadThumb(todayIndex()); setMenuSong(); if (IN_SHELL) audio('unlock');
       loadScores('refresh').then(() => { if (IN_SHELL && !board.name) call('name.ask').catch(() => {}); });
@@ -661,7 +669,7 @@ const cellW = () => (panelR() - panelL() - U * 0.04) / COLS, cellH = () => cellW
 function gridHit(x, y) {
   const cx = Math.trunc((x - panelL() - U * 0.02) / cellW()), cy = Math.trunc((y - gridTop() + scroll) / cellH());
   if (cx < 0 || cx >= COLS || y < gridTop()) return -1;
-  const i = cy * COLS + cx; return i >= 0 && i < GAMES && byId[i] ? i : -1;
+  const p = cy * COLS + cx; return p >= 0 && p < GAMES && byId[order[p]] ? order[p] : -1;
 }
 function openTab(t) { tab = t; scroll = 0; scrollVel = 0; }
 
@@ -829,7 +837,7 @@ window.Arcade = {
   register(g) { games[g.info.key] = g; },
   fonts: () => FACES.map(f => f[1] + ' ' + f[0] + ': ' + !!(document.fonts && document.fonts.check(f[0] + ' 40px "' + f[1] + '"', f[2] || 'A'))),
   debug() { return { quality: perf.q, fpsShow: perf.show, fpsText: perf.text, state: STATE_NAMES[state], tab: ['TODAY', 'MEDALS', 'GAMES', 'BOARD'][tab], pickTest, testRun, key: game ? game.info.key : null, score, time: roundTime, tempo, songBpm: roundSong ? roundSong.bpm : 0, beat: beatNow, rot, msg, bootMsg, crashMsg, scroll, scrollMax,
-    today: todayIndex(), tries: triesUsed(), max: maxTries(), sentences: sentencesNow(), wait: waitNeeded(triesUsed()) ? waitLeftMs() : 0, newLocal, newGlobal, bests: bests.slice(), music: playing, vol: musicVol }; },
+    order: order.slice(), today: todayIndex(), tries: triesUsed(), max: maxTries(), sentences: sentencesNow(), wait: waitNeeded(triesUsed()) ? waitLeftMs() : 0, newLocal, newGlobal, bests: bests.slice(), music: playing, vol: musicVol }; },
   cheer: g => CHEER.render(g)
 };
 
@@ -963,7 +971,7 @@ function drawMenu(dt) {
   if (!(ptr.on && ptr.drag) && Math.abs(scrollVel) > 1) { scroll = Math.min(scrollMax, Math.max(0, scroll + scrollVel * dt)); scrollVel *= Math.exp(-dt * 4); }
   const ti = todayIndex(), th = themeOf(ti);
   if (ti !== menuSong) { stopMusic(); loadThumb(ti); setMenuSong(); }
-  if (thumbNext < GAMES) loadThumb(thumbNext++);
+  if (thumbNext < GAMES) loadThumb(order[thumbNext++]);
   ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
   // dezente Diagonalstreifen
   ctx.strokeStyle = withAlpha(th.accent, 18); ctx.lineWidth = U * 0.03; ctx.beginPath();
@@ -976,7 +984,7 @@ function drawMenu(dt) {
     drawMsg(th); return;
   }
   txt('JOYPLOSION ARCADE', CARD_L, H * 0.09, U * 0.06, th.accent, 'left', th.font);
-  txt('Spiel des Tages · Tag ' + (ti + 1) + ' von ' + GAMES + ' · ' + (cfg.lang === 'de' ? 'Deutsch' : cfg.lang === 'en' ? 'English' : 'Standard'), CARD_L, H * 0.135, U * 0.028, th.text, 'left', th.font);
+  txt('Spiel des Tages · Tag ' + (todayPlace() + 1) + ' von ' + GAMES + ' · ' + (cfg.lang === 'de' ? 'Deutsch' : cfg.lang === 'en' ? 'English' : 'Standard'), CARD_L, H * 0.135, U * 0.028, th.text, 'left', th.font);
   drawTodayCard(ti, th); drawTabs(th);
   if (tab === T_TODAY) drawScoreList(th, ti, 'HEUTE: ' + titleOf(ti).toUpperCase(), false);
   else if (tab === T_MEDALS) drawMedals(th); else drawScoreList(th, boardGame, titleOf(boardGame).toUpperCase(), true);
@@ -1013,7 +1021,7 @@ function drawTodayCard(ti, th) {
   // Start-Knopf
   const s = START_BTN, left = triesLeft(), mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2;
   rr(s[0], s[1], s[2], s[3], U * 0.025); ctx.fillStyle = left > 0 ? withAlpha(th.accent, 255 * (0.85 + 0.15 * Math.sin(clock * 4))) : withAlpha('#888888', 160); ctx.fill();
-  txt(left <= 0 ? 'MORGEN WIEDER' : needsReading() ? '▶ VORLESEN & START' : '▶ START', mx, my + U * 0.016, U * 0.045, th.bg, 'center', f);
+  txt(left <= 0 ? 'MORGEN WIEDER' : needsReading() ? '▶ VORLESEN & START' : '▶ START', mx, my + U * 0.016, U * 0.045, onAccent(th), 'center', f);
   if (left <= 0) {
     const n = new Date(), secs = Math.max(0, Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000));
     txt('neue Versuche in ' + pad2(Math.floor(secs / 3600)) + ':' + pad2(Math.floor(secs % 3600 / 60)) + ':' + pad2(secs % 60), mx, s[3] - U * 0.012, U * 0.022, th.text, 'center', f);
@@ -1028,7 +1036,7 @@ function drawTabs(th) {
   ['HEUTE', 'MEDAILLEN', 'SPIELE'].forEach((name, i) => {
     const l = panelL() + i * tw + U * 0.005, r = panelL() + (i + 1) * tw - U * 0.005, b = panelT() - U * 0.012;
     rr(l, TABS_T, r, b, U * 0.015); ctx.fillStyle = i === active ? th.accent : th.panel; ctx.fill();
-    txt(name, (l + r) / 2, (TABS_T + b) / 2 + U * 0.012, U * 0.032, i === active ? th.bg : th.text, 'center', th.font);
+    txt(name, (l + r) / 2, (TABS_T + b) / 2 + U * 0.012, U * 0.032, i === active ? onAccent(th) : th.text, 'center', th.font);
   });
 }
 /** Scrollbare Rangliste eines Spiels; eigener Bestwert immer sichtbar (angeheftet). */
@@ -1090,8 +1098,8 @@ function drawGrid(th, ti) {
   txt(pickTest ? 'TESTMODUS – Spiel antippen (zählt nicht)' : 'ALLE 30 SPIELE – antippen für Punkte', (l + r) / 2, t + U * 0.042, U * 0.028, th.accent, 'center', th.font);
   scrollMax = Math.max(0, Math.ceil(GAMES / COLS) * ch - (b - gridTop() - U * 0.01)); scroll = Math.min(scrollMax, Math.max(0, scroll));
   ctx.save(); ctx.beginPath(); ctx.rect(l, gridTop(), r - l, b - U * 0.01 - gridTop()); ctx.clip();
-  for (let i = 0; i < GAMES; i++) {
-    const cx = l + U * 0.02 + i % COLS * cw, cy = gridTop() + Math.floor(i / COLS) * ch - scroll; if (cy > b || cy + ch < gridTop()) continue;
+  for (let p = 0; p < GAMES; p++) {
+    const i = order[p], cx = l + U * 0.02 + p % COLS * cw, cy = gridTop() + Math.floor(p / COLS) * ch - scroll; if (cy > b || cy + ch < gridTop()) continue;
     const tl = cx + U * 0.006, tr = cx + cw - U * 0.006, tb = cy + (tr - tl) * 9 / 20, name = titleOf(i);
     drawThumb(i, tl, cy + U * 0.004, tr, tb);
     if (i === ti) { ctx.strokeStyle = th.accent; ctx.lineWidth = U * 0.006; ctx.strokeRect(tl, cy + U * 0.004, tr - tl, tb - cy - U * 0.004); }
@@ -1105,6 +1113,9 @@ function drawTries(menu) {
   const left = triesLeft(), max = maxTries(), frac = left / max, drama = (max - left) / max;
   const col = frac >= 0.5 ? lerpColor(YELLOW, '#39ff14', (frac - 0.5) / 0.5) : lerpColor('#ff1a1a', YELLOW, frac / 0.5);
   const cx = menu ? W * 0.91 : host.w - U * 0.075, cy = menu ? H * 0.55 : U * 0.075, size = U * (menu ? 0.15 : 0.05) * (1 + drama * 0.5), am = menu ? 1 : 0.6;
+  if (menu && themeOf(todayIndex()).kasten && luma(themeOf(todayIndex()).bg) > 0.18) {         // helle Themen: dunkler Kasten wie bei der Pausenanzeige, sonst verschwindet das Neongrün
+    rr(cx - U * 0.14, H * 0.38, cx + U * 0.14, H * 0.73, U * 0.02); ctx.fillStyle = withAlpha('#000000', 170); ctx.fill();
+  }
   let ox = 0, oy = 0, pulse = 1;
   if (left <= 2) { const m = U * 0.004 * (3 - left); ox = (Math.random() - 0.5) * m; oy = (Math.random() - 0.5) * m; pulse = 0.75 + 0.25 * Math.sin(clock * (6 + (3 - left) * 3)); }
   const f = TRY_FONTS[Math.min(7, Math.max(0, Math.floor((left * 7 + max - 1) / max)))];
@@ -1131,7 +1142,7 @@ function drawReading() {
     if (i > 0 && reader.starts.indexOf(i) >= 0) { x = left; y += ts * 1.5; }
     const ww = fit(words[i], ts, f).w; if (x + ww > right) { x = left; y += ts * 1.25; }
     if (i === cur) { rr(x - U * 0.01, y - ts * 0.85, x + ww + U * 0.01, y + ts * 0.25, U * 0.012); ctx.fillStyle = withAlpha(th.accent, 255 * (0.75 + 0.25 * Math.sin(clock * 6))); ctx.fill(); }
-    txt(words[i], x, y, ts, i < cur ? th.accent2 : i === cur ? th.bg : withAlpha(th.text, 150), 'left', f); x += ww + space;
+    txt(words[i], x, y, ts, i < cur ? th.accent2 : i === cur ? onAccent(th) : withAlpha(th.text, 150), 'left', f); x += ww + space;
   }
   // Mikrofon & Status
   const mx = W * 0.5, my = H * 0.86, lvl = reader.level, disc = (r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx, my, r, 0, 6.2832); ctx.fill(); };
