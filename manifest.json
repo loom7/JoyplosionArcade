@@ -1,5 +1,5 @@
 {
- "version": "4.0.1",
+ "version": "4.0.2",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -766,7 +766,7 @@
   ]
  },
  "hashes": {
-  "index.html": "dcf54f8e4a4316dd",
+  "index.html": "c7f5639a70d85bad",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -813,7 +813,7 @@
   "thumbs/pizzarush.jpg": "aa15f0e3e2fc292e",
   "thumbs/volcanojump.jpg": "38687e86f3ece0f8",
   "thumbs/piratecannons.jpg": "9f87ddad827cc9fb",
-  "thumbs/skyflip.jpg": "d0510beb1730c11b",
+  "thumbs/skyflip.jpg": "c1f23c209a4d9bc6",
   "thumbs/arcticpenguins.jpg": "56d441e169518571",
   "thumbs/bubblegarden.jpg": "c73f9d705aafeda7",
   "games/shaperunner.js": "e2ff97efe012120b",
@@ -843,7 +843,7 @@
   "games/pizzarush.js": "b15f6a5d18d32bb9",
   "games/volcanojump.js": "e32a6e8d803da6a8",
   "games/piratecannons.js": "ae9012ac66fb7cae",
-  "games/skyflip.js": "d6e5d54153fdd647",
+  "games/skyflip.js": "7e3d1af16eaec359",
   "games/arcticpenguins.js": "1b6926ee1ce042ac",
   "games/bubblegarden.js": "23fdf39bfe2cf9c8"
  }

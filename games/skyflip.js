@@ -97,9 +97,11 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         const LANE_W = 0.178      // Spurbreite beim Schiff (Anteil von u)
         const Z5 = 0.625          // Entfernungsmaß der Strichstärken (früherer Kameraabstand 5 statt 8)
         const T_BOOST = 0.75; const T_STICK = 0.55
-        const AHEAD = 150         // sichtbare Reihen voraus; ab 35 % davon blendet [fogAt] stufenlos auf 0 aus
+        const AHEAD = 100         // sichtbare Reihen voraus bei voller Qualität; ab 45 % davon blendet [fogAt] stufenlos auf 0 aus
+        // Qualitätsstufen 0..2 (host.quality, nur Darstellung): Sichtweite, Einzelheiten, Leuchten; Wechsel gleitend
+        const Q_VIEW = [70, 85, 100], Q_LOD = [0.55, 0.78, 1], Q_GLOW = [0, 0.55, 1]
         const BEHIND = 3
-        const FAR = 56            // ab hier vereinfachte Fernstrecke
+        const FAR = 80            // ab hier vereinfachte Fernstrecke
         const DIST = 8            // Abstand Kamera–Schiff
         const NEAR = 4.0
         const PIF = PI
@@ -551,6 +553,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         camX = 0; camA = 0; bank = 0; squash = 0; flash = 0
         pOn.fill(false); pArm.fill(0); pairT = -9; pairAir = false; tpI = -1; litT = 9; sideT.fill(0); lcD = T_LANE; laneT = -9; laneSrc = 2
         gateSide = 0; rich = 1; his0 = 0; his1 = 0; his2 = 0; aut.fill(0); sec.fill(0); nextShieldRow = 380; palI = 0; palT = 1; secN = 0; camLift = 0; resetFx()
+        { let q = qLevel(); view = Q_VIEW[q]; lod = Q_LOD[q]; glowQ = Q_GLOW[q] }
         intro(); generateTo(AHEAD + 60)
         for (let i = 0; i < NST; i += 1) {
             let a = host.rnd.nextFloat() * 2 * PIF; stP[i] = host.rnd.nextFloat()
@@ -720,7 +723,8 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     function update(dt) {
         if (over) return
         clock += dt; updateFx(dt); palT = min(1, palT + dt / 1.5)
-        generateTo(Math.trunc(pos) + AHEAD + 40)
+        generateTo(Math.trunc(pos) + AHEAD + 40)      // immer gleich weit, unabhängig von der Qualität
+        { let q = qLevel(); let k = min(1, dt * 2.5); view += (Q_VIEW[q] - view) * k; lod += (Q_LOD[q] - lod) * k; glowQ += (Q_GLOW[q] - glowQ) * k }
         flash = max(0, flash - dt * 1.6); squash = max(0, squash - dt * 5)
         if (boostT > 0) boostT -= dt
         if (stickT > 0) stickT -= dt
@@ -1005,14 +1009,19 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         if (lbN + 4 > lb.length) return
         lb[lbN] = x1; lb[lbN + 1] = y1; lb[lbN + 2] = x2; lb[lbN + 3] = y2; lbN += 4
     }
+    let view = AHEAD; let lod = 1; let glowQ = 1      // gleitende Werte zur Qualitätsstufe
     function use(i) { lbNs[lbI] = lbN; lbI = i; lb = lbs[i]; lbN = lbNs[i] }
     // Stufenlose Entfernungsblende: 1 bis Entfernung a, 0 ab b. Nichts erscheint oder wechselt mehr schlagartig. 
     function fade(d, a, b) { let t = clamp((b - d) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-    function fogAt(d) { return fade(d, AHEAD * 0.35, AHEAD - 4) }
+    // Einzelheiten: Entfernungen schrumpfen mit der Qualität
+    function near(d, a, b) { return fade(d, a * lod, b * lod) }
+    function fogAt(d) { return fade(d, view * 0.45, view - 4) }
+    function qLevel() { let q = host.quality; return q === undefined ? 2 : Math.trunc(clamp(q, 0, 2)) }
     // Leuchtlinien: breit und zart, darüber schmal und hell. 
     function flushLines(c, col, a, wd, glowA) {
         if (lbN === 0) return
-        if (glowA > 0.01) { line.color = al(col, a * glowA); line.strokeWidth = wd * 3.6; c.drawLines(lb, 0, lbN, line) }
+        glowA *= glowQ
+        if (glowA > 0.02) { line.color = al(col, a * glowA); line.strokeWidth = wd * 3.6; c.drawLines(lb, 0, lbN, line) }
         line.color = al(col, a); line.strokeWidth = wd; c.drawLines(lb, 0, lbN, line)
         lbN = 0; c.fresh = false
     }
@@ -1094,7 +1103,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         let r0 = Math.trunc(floor(pos)) - 2; let bt = Math.trunc(floor(host.beat))
         for (let lit = 0; lit <= 1; lit += 1) {
             let n = ((r0 >> 3)) + 1
-            while (n * 8 < pos + AHEAD * 0.8) {
+            while (n * 8 < pos + view * 0.8) {
                 let z = dist + n * 8 - pos
                 if (z > NEAR && (((n + bt) & 1)) === lit) {
                     let yb = py(-0.1, z); let yt = py(RH + 0.1, z); let ym1 = py(0.55, z); let ym2 = py(RH - 0.55, z)
@@ -1102,7 +1111,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
                         let g = (e === 0 ? -1 : 1); let x1 = px(3.05 * g, z); let x2 = px(3.45 * g, z)
                         addL(x1, yb, x2, ym1); addL(x1, yt, x2, ym2); addL(x2, ym1, x2, ym2)
                     }
-                    let fa = fade(n * 8 - pos, 34, AHEAD * 0.8)
+                    let fa = fade(n * 8 - pos, view * 0.23, view * 0.8)
                     if ((n & 3) === 0) { let xa = px(-3.05, z); let xb = px(3.05, z); let y1 = py(-0.42, z); let y2 = py(RH + 0.42, z); addL(xa, yb, xa, y1); addL(xa, y1, xb, y1); addL(xb, y1, xb, yb); addL(xa, yt, xa, y2); addL(xa, y2, xb, y2); addL(xb, y2, xb, yt) }
                     flushLines(c, (lit === 1 ? mix(pal[4], -1, 0.3 * pulse) : pal[2]), fa * (lit === 1 ? 0.45 + 0.55 * pulse : 0.30), u * min(0.0042, 0.10 / z), (lit === 1 && z < 60 ? 0.25 * pulse * fade(z, 30, 60) : 0))
                 }
@@ -1222,8 +1231,8 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     }
 
     function drawTiles(c, u) {
-        let r0 = max(0, Math.trunc(floor(pos)) - BEHIND); let r1 = Math.trunc(floor(pos)) + AHEAD - 1
-        // Ferne (ab 56 Reihen): 16 Reihen je Zug, nur Flächen, Längs- und Hauptlinien
+        let r0 = max(0, Math.trunc(floor(pos)) - BEHIND); let r1 = Math.trunc(floor(pos + view)) - 1
+        // Ferne (ab FAR Reihen): 16 Reihen je Zug, nur Flächen, Längs- und Hauptlinien
         let k = (r1 >> 2); let gr = (r1 >> 4)
         while (gr >= 0 && gr * 16 - pos >= FAR) {
             let dz = gr * 16 + 6 - pos; let fog = fogAt(dz)
@@ -1249,8 +1258,8 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
             let ra = max(r0, k * 4); let rb = min(r1, k * 4 + 3); let dz = max(0, ra - pos)
             let fog = fogAt(dz); if (fog < 0.012) { k--; continue }
             // Querlinien und Einzelheiten kommen mit der Annäherung stufenlos hinzu
-            let w1 = fade(dz, 12, 34); let w2 = fade(dz, 28, 56); let we = fade(dz, 10, 30)
-            let ws = fade(dz, 22, 54); let wn = fade(dz, 10, 26); let wf = (1 - wn) * fade(dz, 30, 56)
+            let w1 = near(dz, 12, 34); let w2 = near(dz, 28, 56); let we = near(dz, 10, 30)
+            let ws = fade(dz, 22, 54); let wn = near(dz, 10, 26); let wf = (1 - wn) * fade(dz, 30, 56)
             let wd = u * min(0.0052, 0.028 / (Z5 * max(5, dist + (ra + rb) * 0.5 - pos)) + 0.0004)
             for (let s = 0; s <= 1; s += 1) {
                 let mine = (state === FLIPPING || s === side ? 1 : 0.74)
@@ -1285,18 +1294,18 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
             fill.color = al(0xFFFFFF, 0.38 * a); c.drawPath(path, fill)
         }
         // Lichtwelle über die Strecke (Abschnittswechsel, Tempostufe)
-        if (waveZ < AHEAD) {
+        if (waveZ < view) {
             for (let q = 0; q <= 2; q += 1) { let r = Math.trunc(floor(pos + waveZ)) - q; let z = dist + r - pos; if (r < 0 || z <= NEAR) continue
                 for (let s = 0; s <= 1; s += 1) for (let l = 0; l < LANES; l += 1) if (tileAt(s, r, l) !== VOID) addL(px(l - 2.5, z), py(wy(s, 0), z), px(l - 1.5, z), py(wy(s, 0), z)) }
-            flushLines(c, waveCol, fogAt(waveZ) * (1 - 0.4 * waveZ / AHEAD), u * min(0.0065, 0.2 / (dist + waveZ)), 0.35)
+            flushLines(c, waveCol, fogAt(waveZ) * (1 - 0.4 * waveZ / view), u * min(0.0065, 0.2 / (dist + waveZ)), 0.35)
         }
     }
 
     // ----- Objekte und Schiff -----
     function drawObjects(c, u) {
         let pr = Math.trunc(floor(pos))
-        let sb = pr + AHEAD - 1      // Sterne in Bändern zu 8 Reihen, fern nach nah: nahe Körper verdecken ferne Sterne
-        for (let r = pr + AHEAD - 1; r >= pr - BEHIND; r -= 1) {
+        let pe = Math.trunc(floor(pos + view)) - 1; let sb = pe      // Sterne in Bändern zu 8 Reihen, fern nach nah: nahe Körper verdecken ferne Sterne
+        for (let r = pe; r >= pr - BEHIND; r -= 1) {
             if (r === pr - 1) { drawStars(c, u, max(0, r), sb); drawShip(c, u) }
             else if (r >= pr && (r & 7) === 7) { drawStars(c, u, r + 1, sb); sb = r }
             if (r < 0) continue
@@ -1341,7 +1350,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     // Blöcke einer Reihe: benachbarte gleich hohe Blöcke als ein Körper mit Trennlinien. 
     function drawBlocks(c, s, r, z, a, wd) {
         let z1 = max(NEAR, z); let z2 = max(NEAR, z + 1); if (z2 <= z1) return
-        let base = pal[s * 2 + 1]; let y0 = py(wy(s, 0), z1); let yb2 = py(wy(s, 0), z2); let l = 0; let wx = fade(z, 14, 40)
+        let base = pal[s * 2 + 1]; let y0 = py(wy(s, 0), z1); let yb2 = py(wy(s, 0), z2); let l = 0; let wx = near(z, 14, 40)
         while (l < LANES) {
             let hh = hgtAt(s, r, l); if (hh === 0) { l++; continue }
             let e = l + 1; while (e < LANES && hgtAt(s, r, e) === hh) e++
@@ -1904,7 +1913,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         ],
         get host() { return host; }, set host(h) { host = h; },
         reset, update, render, touchDown, touchMove, touchUp, intensity,
-        debug() { return { obj, streak, ahead: AHEAD, cr, generateTo, RH, PADF, tile, tun, hgt, shield, pos, x, y, flDur, flipP, side, state, lane, camA, deathCause, flipDir, pth, jmp, gate, MSK, vAt, tileAt, objAt, tunAt, hgtAt, autAt, sec, jumpLen }; }
+        debug() { return { obj, streak, ahead: AHEAD, view, lod, glowQ, cr, generateTo, RH, PADF, tile, tun, hgt, shield, pos, x, y, flDur, flipP, side, state, lane, camA, deathCause, flipDir, pth, jmp, gate, MSK, vAt, tileAt, objAt, tunAt, hgtAt, autAt, sec, jumpLen }; }
     };
     Arcade.register(game);
 })();

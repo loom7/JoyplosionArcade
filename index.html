@@ -385,7 +385,38 @@ const rnd = {
   nextFloat: () => Math.random(), nextDouble: () => Math.random(), nextBoolean: () => Math.random() < 0.5,
   nextInt(a, b) { return b === undefined ? Math.floor(Math.random() * a) : a + Math.floor(Math.random() * (b - a)); }
 };
+// ---------------------------------------------------------------------------------------------
+// Leistung: misst Bildabstände in der Runde und senkt host.quality (2 voll … 0 einfach), wenn 60 Bilder/s nicht gehalten werden.
+// Nur Darstellung, nie Spielregeln. Bringt das Senken nichts (z. B. vom System auf 30 Bilder/s begrenzt), geht es zurück auf voll.
+// ---------------------------------------------------------------------------------------------
+const perf = {
+  q: 2, locked: false, show: false, taps: 0, tapT: 0, skip: 1, n: 0, sum: 0, bad: 0, base: 0, key: '',
+  ring: new Float64Array(240), rn: 0, js: 0, all: [], text: '', textT: 0,
+  /** Neue Runde: Messung neu; die gefundene Stufe gilt je Spiel weiter, bis die App neu startet. */
+  round(key) { if (key !== this.key) { this.key = key; this.q = 2; this.locked = false; } this.skip = 1; this.n = this.sum = this.bad = 0; this.base = 0; this.all = []; this.rn = 0; this.js = 0; this.text = ''; this.textT = 0; },
+  hold() { this.skip = 0.5; this.n = this.sum = 0; },
+  /** iv = Abstand zum letzten Bild (s), js = eigene Rechenzeit des letzten Bildes (ms) */
+  tick(iv, js) {
+    this.js += (js - this.js) * 0.05;
+    if (iv > 0.25) { this.hold(); return; }                    // Unterbrechung, kein Maß für die Leistung
+    if (this.skip > 0) { this.skip -= iv; return; }
+    this.ring[this.rn++ % 240] = iv; if (this.all.length < 60000) this.all.push(iv);
+    this.n++; this.sum += iv; if (this.sum < 1) return;
+    const mean = this.sum / this.n; this.n = this.sum = 0;
+    if (this.locked || mean < 1 / 55) { this.bad = 0; return; }
+    if (++this.bad < 2) return;                                // zwei schlechte Sekunden in Folge
+    this.bad = 0;
+    if (this.q === 2) this.base = mean;
+    if (this.q > 0) { this.q--; this.skip = 1; } else { this.locked = true; if (this.base > 0 && mean > this.base * 0.95) this.q = 2; }
+  },
+  stat(list) { if (!list.length) return null; const s = Float64Array.from(list).sort(); let t = 0; for (const v of s) t += v; let w = 0; const k = Math.max(1, Math.ceil(s.length * 0.01)); for (let i = s.length - k; i < s.length; i++) w += s[i]; return { avg: s.length / t, low: k / w }; },
+  line(over) { const r = over ? this.stat(this.all) : this.stat(this.ring.subarray(0, Math.min(240, this.rn))); return r ? (over ? 'Runde ' : '') + r.avg.toFixed(0) + ' fps · min ' + r.low.toFixed(0) + ' · JS ' + this.js.toFixed(1) + ' ms · Q' + this.q : '… fps'; },
+  /** Versteckt: fünfmal schnell auf die Versionszeile unten rechts im Menü tippen. */
+  tap(x, y) { if (x < W - U * 0.55 || y < H * 0.95) { this.taps = 0; return; } const t = performance.now(); this.taps = t - this.tapT < 700 ? this.taps + 1 : 1; this.tapT = t; if (this.taps >= 5) { this.taps = 0; this.show = !this.show; verT = 0; } }
+};
 const host = {
+  /** Darstellungsstufe 2 (voll), 1, 0 (einfach); Spiele dürfen damit nur Zierde und Sichtweite anpassen. */
+  get quality() { return perf.q; },
   w: LONG, h: U, u: U, rnd,
   get time() { return roundTime; },
   get beat() { return beatNow; },
@@ -635,6 +666,7 @@ function gridHit(x, y) {
 function openTab(t) { tab = t; scroll = 0; scrollVel = 0; }
 
 function menuTap(x, y) {
+  perf.tap(x, y);
   if (busy) return;
   if (msg) { const f = retry; msg = ''; retry = null; if (f) f(); return; }
   if (fullGrid()) {                                          // Vollbild-Übersicht: nur Schließen und Spielauswahl
@@ -754,7 +786,7 @@ function beginRound(inst, g, test) {
 /** Der erste Tipp startet wirklich: Spiel frisch aufsetzen, Musik von vorn. */
 function reallyStart() {
   try { resetRound(); } catch (x) { crash(x); return; }
-  state = PLAY; playMusic(game, getIntensity, () => score, 1, roundSong); audio('sfx', SFX_START);
+  perf.round(game.info.key); state = PLAY; playMusic(game, getIntensity, () => score, 1, roundSong); audio('sfx', SFX_START);
 }
 function endRound() {
   state = OVER; overT = 0; releaseAll(false); newLocal = newGlobal = false;
@@ -769,7 +801,7 @@ function endRound() {
 }
 function crash(x) { console.error(x); crashMsg = 'Fehler im Spiel: ' + (x && x.message || x); if (state !== OVER) endRound(); }
 function pause() { if (state !== PLAY) return; releaseAll(true); if (state !== PLAY) return; state = PAUSED; pauseMusic(true); }
-function unpause() { if (state !== PAUSED) return; state = PLAY; beatStall = 0; pauseMusic(false); }
+function unpause() { if (state !== PAUSED) return; state = PLAY; perf.hold(); beatStall = 0; pauseMusic(false); }
 function toMenu() {
   releaseAll(false); const wasPortrait = !!(game && game.portrait); game = null; ptr.on = false; readTok++; setField(false); state = MENU;
   if (IN_SHELL && (wasPortrait || tallPortrait())) { call('orient', { p: false }).catch(() => {}); if (tallPortrait()) { pending = null; rotateT = 0; state = ROTATE; } }
@@ -796,7 +828,7 @@ window.onBack = function () {
 window.Arcade = {
   register(g) { games[g.info.key] = g; },
   fonts: () => FACES.map(f => f[1] + ' ' + f[0] + ': ' + !!(document.fonts && document.fonts.check(f[0] + ' 40px "' + f[1] + '"', f[2] || 'A'))),
-  debug() { return { state: STATE_NAMES[state], tab: ['TODAY', 'MEDALS', 'GAMES', 'BOARD'][tab], pickTest, testRun, key: game ? game.info.key : null, score, time: roundTime, tempo, songBpm: roundSong ? roundSong.bpm : 0, beat: beatNow, rot, msg, bootMsg, crashMsg, scroll, scrollMax,
+  debug() { return { quality: perf.q, fpsShow: perf.show, fpsText: perf.text, state: STATE_NAMES[state], tab: ['TODAY', 'MEDALS', 'GAMES', 'BOARD'][tab], pickTest, testRun, key: game ? game.info.key : null, score, time: roundTime, tempo, songBpm: roundSong ? roundSong.bpm : 0, beat: beatNow, rot, msg, bootMsg, crashMsg, scroll, scrollMax,
     today: todayIndex(), tries: triesUsed(), max: maxTries(), sentences: sentencesNow(), wait: waitNeeded(triesUsed()) ? waitLeftMs() : 0, newLocal, newGlobal, bests: bests.slice(), music: playing, vol: musicVol }; },
   cheer: g => CHEER.render(g)
 };
@@ -885,6 +917,10 @@ function drawGame() {
   txt(s, cx + U * 0.005, U * 0.105, U * 0.085, withAlpha('#000000', 110), 'center', th.font); txt(s, cx, U * 0.1, U * 0.085, th.accent, 'center', th.font);
   if (testRun) txt('TESTMODUS – zählt nicht', U * 0.04, U * 0.06, U * 0.03, WHITE, 'left', MONO); else drawTries(false);
 
+  if (perf.show && (state === PLAY || state === OVER)) {
+    perf.textT -= 1; if (perf.textT <= 0 || (state === OVER && perf.text.indexOf('Runde') !== 0)) { perf.textT = 30; perf.text = perf.line(state === OVER); }
+    txt(perf.text, U * 0.04, U * 0.03, U * 0.022, WHITE, 'left', MONO);
+  }
   if (state === PAUSED) {
     dim(140); txt('PAUSE', cx, h * 0.48, U * 0.1, WHITE, 'center', th.font); txt('Tippen zum Weiterspielen', cx, h * 0.6, U * 0.04, WHITE, 'center', th.font);
   } else if (state === OVER) drawOver(th);
@@ -1116,10 +1152,10 @@ function drawBoot() {
 // ---------------------------------------------------------------------------------------------
 // Schleife
 // ---------------------------------------------------------------------------------------------
-let last = 0;
+let last = 0, jsMs = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
-  const raw = last ? (now - last) / 1000 : 0.016, dt = Math.min(1 / 30, Math.max(0, raw)); last = now; clock += dt;
+  requestAnimationFrame(frame); const tick0 = performance.now(), wasPlay = state === PLAY;
+  const raw = last ? (now - last) / 1000 : 0.016, dt = Math.min(1 / 30, Math.max(0, raw)); last = now; clock += dt; if (wasPlay) perf.tick(raw, jsMs);
   if (msg) msgAge += dt;
   { const cap = state >= READY && state <= OVER ? MAX_PX : 1e5; if (cap !== pxCap) { pxCap = cap; resize(); } }
   denyFlash = Math.max(0, denyFlash - dt); waitFlash = Math.max(0, waitFlash - dt);
@@ -1129,13 +1165,13 @@ function frame(now) {
   } else if (state === OVER) { overT += dt; if (overT > 4) toMenu(); }
   else if (state === READING) updateReading(dt);
   else if (state === ROTATE) updateRotate(dt);
-  else if (state === MENU) { verT -= dt; if (verT <= 0) { verT = 0.5; verText = version + ' · App ' + cfg.shell + (palm.total > 0 ? ' · H ' + palm.total : ''); } }
+  else if (state === MENU) { verT -= dt; if (verT <= 0) { verT = 0.5; verText = version + ' · App ' + cfg.shell + (palm.total > 0 ? ' · H ' + palm.total : '') + (perf.show ? ' · FPS an' : ''); } }
   if (state !== PAUSED) { fxStep(dt); stepVolume(dt); }
   const barTheme = game ? gameTheme : state === BOOT ? DEFAULT_THEME : themeOf(state === READING ? readGame : todayIndex()); drawBars(barTheme);
   fieldTransform(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, host.w, host.h); ctx.clip();
   if (state === MENU) drawMenu(dt); else if (state === READING) drawReading(); else if (state === BOOT) drawBoot();
   else if (state === ROTATE || !game) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, host.w, host.h); } else drawGame();
-  ctx.restore(); drawBarLines(barTheme);
+  ctx.restore(); drawBarLines(barTheme); jsMs = performance.now() - tick0;
 }
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
