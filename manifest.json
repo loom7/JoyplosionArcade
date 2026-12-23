@@ -1,5 +1,5 @@
 {
- "version": "4.0",
+ "version": "4.0.1",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -813,7 +813,7 @@
   "thumbs/pizzarush.jpg": "aa15f0e3e2fc292e",
   "thumbs/volcanojump.jpg": "38687e86f3ece0f8",
   "thumbs/piratecannons.jpg": "9f87ddad827cc9fb",
-  "thumbs/skyflip.jpg": "c282b31d3c0abea8",
+  "thumbs/skyflip.jpg": "d0510beb1730c11b",
   "thumbs/arcticpenguins.jpg": "56d441e169518571",
   "thumbs/bubblegarden.jpg": "c73f9d705aafeda7",
   "games/shaperunner.js": "e2ff97efe012120b",
@@ -843,7 +843,7 @@
   "games/pizzarush.js": "b15f6a5d18d32bb9",
   "games/volcanojump.js": "e32a6e8d803da6a8",
   "games/piratecannons.js": "ae9012ac66fb7cae",
-  "games/skyflip.js": "498e1d5ed59d7821",
+  "games/skyflip.js": "d6e5d54153fdd647",
   "games/arcticpenguins.js": "1b6926ee1ce042ac",
   "games/bubblegarden.js": "23fdf39bfe2cf9c8"
  }

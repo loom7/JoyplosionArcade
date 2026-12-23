@@ -65,7 +65,6 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     const aut = new Int32Array(NN), sec = new Int32Array(NN);
     const pth = [new Int8Array(NN), new Int8Array(NN)], jmp = [new Int8Array(NN), new Int8Array(NN)], gate = [new Int32Array(NN), new Int32Array(NN)];
     const cr = new Int32Array(2), ln = new Int32Array(2);
-    let ahead = 36;      // sichtbare Reihen voraus, wächst mit dem Tempo
     let gateSide = 0, rich = 1, nextShieldRow = 0;
 
         const N = 1024; const MSK = N - 1; const LANES = 5
@@ -96,11 +95,11 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         const V_LAND = 11.2       // Aufsetzgeschwindigkeit nach der Umkehr
         const VIEW_Y = 0.435      // Fluchtpunkt: Mitte des sichtbaren Bereichs über der Konsole
         const LANE_W = 0.178      // Spurbreite beim Schiff (Anteil von u)
-        const SIGHT_T = 1.6       // Sichtweite in Sekunden beim jeweiligen Tempo
         const Z5 = 0.625          // Entfernungsmaß der Strichstärken (früherer Kameraabstand 5 statt 8)
         const T_BOOST = 0.75; const T_STICK = 0.55
-        const AHEAD_MIN = 36, AHEAD_MAX = 60      // sichtbare Reihen voraus, siehe [ahead]
+        const AHEAD = 150         // sichtbare Reihen voraus; ab 35 % davon blendet [fogAt] stufenlos auf 0 aus
         const BEHIND = 3
+        const FAR = 56            // ab hier vereinfachte Fernstrecke
         const DIST = 8            // Abstand Kamera–Schiff
         const NEAR = 4.0
         const PIF = PI
@@ -552,7 +551,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         camX = 0; camA = 0; bank = 0; squash = 0; flash = 0
         pOn.fill(false); pArm.fill(0); pairT = -9; pairAir = false; tpI = -1; litT = 9; sideT.fill(0); lcD = T_LANE; laneT = -9; laneSrc = 2
         gateSide = 0; rich = 1; his0 = 0; his1 = 0; his2 = 0; aut.fill(0); sec.fill(0); nextShieldRow = 380; palI = 0; palT = 1; secN = 0; camLift = 0; resetFx()
-        ahead = AHEAD_MIN; intro(); generateTo(AHEAD_MAX + 60)
+        intro(); generateTo(AHEAD + 60)
         for (let i = 0; i < NST; i += 1) {
             let a = host.rnd.nextFloat() * 2 * PIF; stP[i] = host.rnd.nextFloat()
             stX[i] = cos(a); stY[i] = sin(a)
@@ -721,7 +720,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     function update(dt) {
         if (over) return
         clock += dt; updateFx(dt); palT = min(1, palT + dt / 1.5)
-        ahead = clamp(ceil(vAt(pos) * max(1, fac) * SIGHT_T), AHEAD_MIN, AHEAD_MAX); generateTo(Math.trunc(pos) + AHEAD_MAX + 40)
+        generateTo(Math.trunc(pos) + AHEAD + 40)
         flash = max(0, flash - dt * 1.6); squash = max(0, squash - dt * 5)
         if (boostT > 0) boostT -= dt
         if (stickT > 0) stickT -= dt
@@ -990,6 +989,8 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
     let NSL = 40; let slX = new Float64Array(NSL); let slY = new Float64Array(NSL); let slZ = new Float64Array(NSL)
     let dbX = new Float64Array(NEDGE); let dbY = new Float64Array(NEDGE); let dbR = new Float64Array(NEDGE)
     let lb = new Float64Array(16384); let lbN = 0
+    // Zweit- und Drittpuffer für Einzelheiten, die mit der Entfernung ausgeblendet werden (siehe [use])
+    let lbs = [lb, new Float64Array(4096), new Float64Array(4096)]; let lbNs = [0, 0, 0]; let lbI = 0
     let pal = new Int32Array(6)
     let vx = new Float64Array(NV); let vy = new Float64Array(NV)
     let pulse = 0
@@ -1004,6 +1005,10 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         if (lbN + 4 > lb.length) return
         lb[lbN] = x1; lb[lbN + 1] = y1; lb[lbN + 2] = x2; lb[lbN + 3] = y2; lbN += 4
     }
+    function use(i) { lbNs[lbI] = lbN; lbI = i; lb = lbs[i]; lbN = lbNs[i] }
+    // Stufenlose Entfernungsblende: 1 bis Entfernung a, 0 ab b. Nichts erscheint oder wechselt mehr schlagartig. 
+    function fade(d, a, b) { let t = clamp((b - d) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+    function fogAt(d) { return fade(d, AHEAD * 0.35, AHEAD - 4) }
     // Leuchtlinien: breit und zart, darüber schmal und hell. 
     function flushLines(c, col, a, wd, glowA) {
         if (lbN === 0) return
@@ -1070,7 +1075,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         for (let k = 0; k <= 1; k += 1) {
             for (let i = k; i < NST; i += 2) {
                 let p = stP[i] + dust * (0.7 + 0.3 * k); p -= floor(p)
-                let d1 = 0.17 + 1.05 * p * p; let p2 = p + len * (0.4 + p); let d2 = 0.17 + 1.05 * p2 * p2
+                let d1 = 0.17 + 1.05 * p * p; let p2 = p + len * (0.4 + p) * min(1, p * 7); if (p < 0.01) continue; let d2 = 0.17 + 1.05 * p2 * p2
                 addL(cx + stX[i] * d1 * u, cy + stY[i] * d1 * u, cx + stX[i] * d2 * u, cy + stY[i] * d2 * u)
             }
             flushLines(c, 0xFFFFFF, 0.34 + 0.22 * k + 0.12 * rush, u * (0.0026 + 0.0013 * k), 0)
@@ -1080,7 +1085,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         for (let k = 0; k <= 1; k += 1) {
             for (let i = k; i < NSL; i += 2) {
                 let z = (slZ[i] - pos * 1.35) % 56; if (z < 0) z += 56
-                let z1 = z + 3; let z2 = z1 + ln0
+                let z1 = z + 3; let z2 = z1 + ln0 * clamp((54 - z) / 22, 0, 1); if (z >= 54) continue
                 addL(px(slX[i], z1), py(slY[i], z1), px(slX[i], z2), py(slY[i], z2))
             }
             flushLines(c, (k === 0 ? 0xFFFFFF : pal[1]), min(0.75, 0.14 + 0.36 * q + 0.22 * rush), u * (0.0022 + 0.0022 * q), 0)
@@ -1089,7 +1094,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         let r0 = Math.trunc(floor(pos)) - 2; let bt = Math.trunc(floor(host.beat))
         for (let lit = 0; lit <= 1; lit += 1) {
             let n = ((r0 >> 3)) + 1
-            while (n * 8 < r0 + ahead) {
+            while (n * 8 < pos + AHEAD * 0.8) {
                 let z = dist + n * 8 - pos
                 if (z > NEAR && (((n + bt) & 1)) === lit) {
                     let yb = py(-0.1, z); let yt = py(RH + 0.1, z); let ym1 = py(0.55, z); let ym2 = py(RH - 0.55, z)
@@ -1097,11 +1102,12 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
                         let g = (e === 0 ? -1 : 1); let x1 = px(3.05 * g, z); let x2 = px(3.45 * g, z)
                         addL(x1, yb, x2, ym1); addL(x1, yt, x2, ym2); addL(x2, ym1, x2, ym2)
                     }
+                    let fa = fade(n * 8 - pos, 34, AHEAD * 0.8)
                     if ((n & 3) === 0) { let xa = px(-3.05, z); let xb = px(3.05, z); let y1 = py(-0.42, z); let y2 = py(RH + 0.42, z); addL(xa, yb, xa, y1); addL(xa, y1, xb, y1); addL(xb, y1, xb, yb); addL(xa, yt, xa, y2); addL(xa, y2, xb, y2); addL(xb, y2, xb, yt) }
+                    flushLines(c, (lit === 1 ? mix(pal[4], -1, 0.3 * pulse) : pal[2]), fa * (lit === 1 ? 0.45 + 0.55 * pulse : 0.30), u * min(0.0042, 0.10 / z), (lit === 1 && z < 60 ? 0.25 * pulse * fade(z, 30, 60) : 0))
                 }
                 n++
             }
-            flushLines(c, (lit === 1 ? mix(pal[4], -1, 0.3 * pulse) : pal[2]), (lit === 1 ? 0.45 + 0.55 * pulse : 0.30), u * 0.0042, (lit === 1 ? 0.25 * pulse : 0))
         }
     }
 
@@ -1122,7 +1128,8 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         path.moveTo(x1, y1); path.lineTo(x2, y2); path.lineTo(x3, y3); path.lineTo(x4, y4); path.close()
     }
     // Alle Kacheln einer Art in den Reihen ra..rb: Flächen nach [path], Linien in den Puffer. 
-    function addBlock(s, ra, rb, cat, far) {
+    // w1 = Sichtbarkeit der ungeraden, w2 der übrigen Querlinien (Puffer 1 bzw. 2, solange sie überblenden), we = Höhe der Stirnkanten
+    function addBlock(s, ra, rb, cat, w1, w2, we) {
         let yw = wy(s, 0); let a = ra
         while (a <= rb) {
             let m = mask(s, a, cat); let b = a
@@ -1142,14 +1149,17 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         }
         for (let r = ra; r <= rb + 1; r += 1) {
             let m0 = mask(s, r - 1, cat); let m1 = mask(s, r, cat); let mm = (r > rb ? ((m1 === 0 ? m0 : 0)) : ((m0 | m1)))
-            let z = dist + r - pos; if (mm === 0 || z <= NEAR || (far && m0 === m1 && (r & (far === 2 ? 3 : 1)) !== 0)) continue
-            let y1 = py(yw, z); let yb = py(wy(s, -0.14), z); let l = 0
+            let z = dist + r - pos; if (mm === 0 || z <= NEAR) continue
+            let lw = (m0 !== m1 || (r & 3) === 0 ? 1 : (r & 1) === 1 ? w1 : w2); if (lw <= 0) continue
+            let y1 = py(yw, z); let yb = py(wy(s, -0.14 * we), z); let l = 0
+            if (lw < 1) use((r & 1) === 1 ? 1 : 2)
             while (l < LANES) {
                 if ((((mm >> l)) & 1) === 0) { l++; continue }
                 let e = l; while (e < LANES && (((mm >> e)) & 1) === 1) e++
                 addL(px(l - 2.5, z), y1, px(e - 2.5, z), y1); l = e
             }
-            if (far || r > rb) continue
+            if (lw < 1) use(0)
+            if (we <= 0 || r > rb) continue
             l = 0       // sichtbare Stirnkanten
             while (l < LANES) {
                 if ((((m1 >> l)) & 1) === 0 || tileAt(s, r - 1, l) !== VOID) { l++; continue }
@@ -1170,17 +1180,20 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         addL(px(tX + u1, z), py(wy(tS, h1), z), px(tX + u2, z), py(wy(tS, h2), z))
     }
 
-    function addSymbol(s, r, l, t, far) {
+    function addSymbol(s, r, l, t, part) {
         tS = s; tX = l - 2.5; tZ = dist + r - pos; tY = wy(s, 0); if (tZ + 0.5 <= NEAR) return
+        if (part === 2 && t !== FIRE) return
         if (t === BOOST) {   // Lauflicht: Pfeile wandern in Fahrtrichtung
+                if (part) return
                 let v = (clock * 2.6) % 0.5
                 for (let k = 0; k <= 1; k += 1) { sl(0.22, v, 0.5, v + 0.32); sl(0.5, v + 0.32, 0.78, v); v += 0.5 }
             }
-        else if (t === STICK) { if (!far)  { sl(0.18, 0.3, 0.34, 0.7); sl(0.34, 0.7, 0.5, 0.3); sl(0.5, 0.3, 0.66, 0.7); sl(0.66, 0.7, 0.82, 0.3) } }
-        else if (t === SLIP) { sl(0.1, 0.05, 0.5, 0.95); sl(0.5, 0.05, 0.9, 0.95); if (!far) { sl(0.05, 0.5, 0.25, 0.95); sl(0.75, 0.05, 0.95, 0.5) } }
+        else if (t === STICK) { if (part)  { sl(0.18, 0.3, 0.34, 0.7); sl(0.34, 0.7, 0.5, 0.3); sl(0.5, 0.3, 0.66, 0.7); sl(0.66, 0.7, 0.82, 0.3) } }
+        else if (t === SLIP) { if (!part) { sl(0.1, 0.05, 0.5, 0.95); sl(0.5, 0.05, 0.9, 0.95) } else { sl(0.05, 0.5, 0.25, 0.95); sl(0.75, 0.05, 0.95, 0.5) } }
         else if (t === FIRE) {
+                if (part === 0) return
                 let f = 0.32 + 0.13 * sin(clock * 17 + r * 1.9 + l * 2.7)
-                if (far) { if (((r + l) & 1) === 0) { up(0.2, 0, 0.5, f * 1.4); up(0.5, f * 1.4, 0.8, 0) } }
+                if (part === 2) { if (((r + l) & 1) === 0) { up(0.2, 0, 0.5, f * 1.4); up(0.5, f * 1.4, 0.8, 0) } }
                 else {
                     let f2 = 0.32 + 0.13 * sin(clock * 21 + r + l * 1.3)
                     up(0.14, 0, 0.28, f2 * 0.8); up(0.28, f2 * 0.8, 0.38, 0.08); up(0.38, 0.08, 0.52, f * 1.35)
@@ -1190,37 +1203,75 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
                 }
             }
         else if (t === PAD) {
+                if (part) return
                 for (let k = 0; k <= 2; k += 1) { let hh = 0.07 + 0.12 * k; up(0.3, hh, 0.7, hh + 0.06); if (k < 2) up(0.7, hh + 0.06, 0.3, hh + 0.12) }
                 up(0.5, 0.42, 0.5, 0.78); up(0.32, 0.6, 0.5, 0.78); up(0.68, 0.6, 0.5, 0.78)
             }
-        else if (t === AUTO) { sl(0.3, 0.15, 0.3, 0.85); sl(0.7, 0.85, 0.7, 0.15); if (!far) { sl(0.15, 0.6, 0.3, 0.85); sl(0.45, 0.6, 0.3, 0.85); sl(0.55, 0.4, 0.7, 0.15); sl(0.85, 0.4, 0.7, 0.15) } }
+        else if (t === AUTO) { if (!part) { sl(0.3, 0.15, 0.3, 0.85); sl(0.7, 0.85, 0.7, 0.15) } else { sl(0.15, 0.6, 0.3, 0.85); sl(0.45, 0.6, 0.3, 0.85); sl(0.55, 0.4, 0.7, 0.15); sl(0.85, 0.4, 0.7, 0.15) } }
         else if (t === FLIP) {
-                if (!far) { sl(0.5, 0.05, 0.85, 0.5); sl(0.85, 0.5, 0.5, 0.95); sl(0.5, 0.95, 0.15, 0.5); sl(0.15, 0.5, 0.5, 0.05) }
-                if (r % 4 === 0 && ((l & 1)) === 0) {   // aufrechter Pfeil zur anderen Seite, steigt im Lauflicht
+                if (part) { sl(0.5, 0.05, 0.85, 0.5); sl(0.85, 0.5, 0.5, 0.95); sl(0.5, 0.95, 0.15, 0.5); sl(0.15, 0.5, 0.5, 0.05) }
+                if (!part && r % 4 === 0 && ((l & 1)) === 0) {   // aufrechter Pfeil zur anderen Seite, steigt im Lauflicht
                     let m = 0.12 * ((clock * 2.2 + r * 0.11) % 1)
                     up(0.5, 0.12 + m, 0.5, 0.72 + m); up(0.26, 0.46 + m, 0.5, 0.72 + m); up(0.74, 0.46 + m, 0.5, 0.72 + m)
                 }
             }
     }
 
+    function addSymbols(s, ra, rb, cat, part) {
+        for (let r = ra; r <= rb; r += 1) { let m = mask(s, r, cat); if (m !== 0) for (let l = 0; l < LANES; l += 1) if ((((m >> l)) & 1) === 1) addSymbol(s, r, l, cat, part) }
+    }
+
     function drawTiles(c, u) {
-        let r0 = max(0, Math.trunc(floor(pos)) - BEHIND); let r1 = Math.trunc(floor(pos)) + ahead - 1
-        let k = (r1 >> 2)
+        let r0 = max(0, Math.trunc(floor(pos)) - BEHIND); let r1 = Math.trunc(floor(pos)) + AHEAD - 1
+        // Ferne (ab 56 Reihen): 16 Reihen je Zug, nur Flächen, Längs- und Hauptlinien
+        let k = (r1 >> 2); let gr = (r1 >> 4)
+        while (gr >= 0 && gr * 16 - pos >= FAR) {
+            let dz = gr * 16 + 6 - pos; let fog = fogAt(dz)
+            if (fog >= 0.012) {
+                let wd = u * (0.028 / (Z5 * (dist + dz + 2)) + 0.0004)
+                for (let s = 0; s <= 1; s += 1) for (let cat = 1; cat <= 8; cat += 1) for (let o = 0; o <= (cat === NORM ? 1 : 0); o += 1) {
+                    path.rewind(); let any = 0
+                    for (let q = o; q < 4; q += (cat === NORM ? 2 : 1)) {
+                        let ra = gr * 16 + q * 4; let rb = min(r1, ra + 3); let m = 0
+                        for (let r = ra; r <= rb; r += 1) m = (m | mask(s, r, cat))
+                        if (m !== 0) { any = 1; addBlock(s, ra, rb, cat, 0, 0, 0) }
+                    }
+                    if (!any) continue
+                    let a = fog * (state === FLIPPING || s === side ? 1 : 0.74); let col = (cat === NORM ? pal[s * 2 + o] : TCOL[cat])
+                    fill.color = al(col, a * (cat === NORM ? 0.12 + 0.12 * pulse : cat === FIRE ? 0.66 : cat === STICK ? 0.8 : cat === FLIP ? 0.46 + 0.18 * pulse : cat === SLIP ? 0.54 : 0.70)); c.drawPath(path, fill)
+                    flushLines(c, (cat === STICK ? (0xFF9D8CFF | 0) : col), a * (cat === NORM ? 0.90 : 1), (cat === NORM || cat === FLIP ? wd : wd * 1.2), 0)
+                }
+            }
+            gr--
+        }
+        k = min(k, gr * 4 + 3)
         while (k >= ((r0 >> 2))) {       // Pakete zu je vier Reihen, von fern nach nah
             let ra = max(r0, k * 4); let rb = min(r1, k * 4 + 3); let dz = max(0, ra - pos)
-            let fn = dz / ahead; let fog = 1 - 0.62 * fn * fn; let far = (dz > 28 ? 2 : (dz > 14 ? 1 : 0))      // Nebel setzt spät ein
+            let fog = fogAt(dz); if (fog < 0.012) { k--; continue }
+            // Querlinien und Einzelheiten kommen mit der Annäherung stufenlos hinzu
+            let w1 = fade(dz, 12, 34); let w2 = fade(dz, 28, 56); let we = fade(dz, 10, 30)
+            let ws = fade(dz, 22, 54); let wn = fade(dz, 10, 26); let wf = (1 - wn) * fade(dz, 30, 56)
             let wd = u * min(0.0052, 0.028 / (Z5 * max(5, dist + (ra + rb) * 0.5 - pos)) + 0.0004)
             for (let s = 0; s <= 1; s += 1) {
                 let mine = (state === FLIPPING || s === side ? 1 : 0.74)
                 for (let cat = 1; cat <= 8; cat += 1) {
                     let any = 0; for (let r = ra; r <= rb; r += 1) any = (any | mask(s, r, cat))
                     if (any === 0) continue
-                    path.rewind(); addBlock(s, ra, rb, cat, far)
-                    if (cat > 1 && (far < 2 || cat === FIRE)) for (let r = ra; r <= rb; r += 1) { let m = mask(s, r, cat); if (m !== 0) for (let l = 0; l < LANES; l += 1) if ((((m >> l)) & 1) === 1) addSymbol(s, r, l, cat, far) }
+                    path.rewind(); addBlock(s, ra, rb, cat, w1, w2, we)
                     let col = (cat === NORM ? pal[s * 2 + ((k & 1))] : TCOL[cat])
                     let fa = cat === NORM ? 0.12 + 0.12 * pulse : cat === FIRE ? 0.36 + 0.18 * sin(clock * 9 + k) : cat === STICK ? 0.55 : cat === FLIP ? 0.16 + 0.18 * pulse : cat === SLIP ? 0.24 : 0.40
-                    fill.color = al(col, (far === 2 && cat !== NORM ? min(0.8, fa + 0.30) : fa) * fog * mine); c.drawPath(path, fill)
-                    flushLines(c, (cat === STICK ? (0xFF9D8CFF | 0) : col), fog * mine * ((cat === NORM ? 0.90 : 1)), (cat === NORM || cat === FLIP ? wd : wd * 1.2), (dz > (cat === NORM ? 2 : 6) ? 0 : 0.18 + 0.24 * pulse))
+                    fill.color = al(col, (cat !== NORM ? min(0.8, fa + 0.30 * (1 - fade(dz, 16, 46))) : fa) * fog * mine); c.drawPath(path, fill)
+                    let lc = (cat === STICK ? (0xFF9D8CFF | 0) : col); let la = fog * mine * ((cat === NORM ? 0.90 : 1)); let lw = (cat === NORM || cat === FLIP ? wd : wd * 1.2)
+                    let gl = (0.18 + 0.24 * pulse) * (cat === NORM ? fade(dz, 0, 5) : fade(dz, 3, 11)); if (gl < 0.03) gl = 0
+                    if (cat > 1 && ws >= 1) addSymbols(s, ra, rb, cat, 0)
+                    if (cat > 1 && wn >= 1) addSymbols(s, ra, rb, cat, 1)
+                    flushLines(c, lc, la, lw, gl)
+                    if (w1 > 0 && w1 < 1) { use(1); flushLines(c, lc, la * w1, lw, 0); use(0) }
+                    if (w2 > 0 && w2 < 1) { use(2); flushLines(c, lc, la * w2, lw, 0); use(0) }
+                    if (cat === 1) continue
+                    if (ws > 0.02 && ws < 1) { addSymbols(s, ra, rb, cat, 0); flushLines(c, lc, la * ws, lw, 0) }
+                    if (wn > 0.02 && wn < 1) { addSymbols(s, ra, rb, cat, 1); flushLines(c, lc, la * wn, lw, 0) }
+                    if (cat === FIRE && wf > 0.02) { addSymbols(s, ra, rb, cat, 2); flushLines(c, lc, la * wf, lw, 0) }
                 }
             }
             k--
@@ -1234,21 +1285,23 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
             fill.color = al(0xFFFFFF, 0.38 * a); c.drawPath(path, fill)
         }
         // Lichtwelle über die Strecke (Abschnittswechsel, Tempostufe)
-        if (waveZ < ahead) {
+        if (waveZ < AHEAD) {
             for (let q = 0; q <= 2; q += 1) { let r = Math.trunc(floor(pos + waveZ)) - q; let z = dist + r - pos; if (r < 0 || z <= NEAR) continue
                 for (let s = 0; s <= 1; s += 1) for (let l = 0; l < LANES; l += 1) if (tileAt(s, r, l) !== VOID) addL(px(l - 2.5, z), py(wy(s, 0), z), px(l - 1.5, z), py(wy(s, 0), z)) }
-            flushLines(c, waveCol, 1 - 0.6 * waveZ / ahead, u * 0.0065, 0.35)
+            flushLines(c, waveCol, fogAt(waveZ) * (1 - 0.4 * waveZ / AHEAD), u * min(0.0065, 0.2 / (dist + waveZ)), 0.35)
         }
     }
 
     // ----- Objekte und Schiff -----
     function drawObjects(c, u) {
         let pr = Math.trunc(floor(pos))
-        for (let r = pr + ahead - 1; r >= pr - BEHIND; r -= 1) {
-            if (r === pr - 1) { drawStars(c, u, pr); drawShip(c, u) }
+        let sb = pr + AHEAD - 1      // Sterne in Bändern zu 8 Reihen, fern nach nah: nahe Körper verdecken ferne Sterne
+        for (let r = pr + AHEAD - 1; r >= pr - BEHIND; r -= 1) {
+            if (r === pr - 1) { drawStars(c, u, max(0, r), sb); drawShip(c, u) }
+            else if (r >= pr && (r & 7) === 7) { drawStars(c, u, r + 1, sb); sb = r }
             if (r < 0) continue
             let z = dist + r - pos
-            let fn = clamp((r - pr) / ahead, 0, 1); let fog = 1 - 0.55 * fn * fn
+            let fog = fogAt(max(0, r - pos)); if (fog < 0.012) continue
             if (z > NEAR) { if ((sec[(r & MSK)] >> 4) === r && r > 0) drawPortal(c, u, z, fog, (sec[(r & MSK)] & 15), false); if (autAt(r)) drawPortal(c, u, z, fog, S_AUTO, true) }
             let wd = u * min(0.0048, 0.026 / (Z5 * max(z, 4)) + 0.0004)
             for (let s = 0; s <= 1; s += 1) {
@@ -1259,11 +1312,12 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         }
     }
 
-    // Sterne gesammelt in einem Zug (fern/nah), Schilde einzeln. 
-    function drawStars(c, u, pr) {
-        for (let k = 1; k >= 0; k -= 1) {
+    // Sterne der Reihen ra..rb gesammelt in einem Zug, Schilde einzeln. 
+    function drawStars(c, u, ra, rb) {
+        let sd = max(0, (ra & ~7) - pos); let sa = fogAt(sd + 4) * (0.6 + 0.35 * fade(sd, 4, 26)); if (sa < 0.02 || rb < ra) return
+        {
             path.rewind(); let n = 0
-            for (let r = max(0, pr + ((k === 1 ? 11 : -1))); r < pr + ((k === 1 ? ahead : 11)); r += 1) for (let s = 0; s <= 1; s += 1) for (let l = 0; l < LANES; l += 1) {
+            for (let r = ra; r <= rb; r += 1) for (let s = 0; s <= 1; s += 1) for (let l = 0; l < LANES; l += 1) {
                 let o = Math.trunc(obj[s][ix(r, l)]); if (o === O_NONE) continue
                 let zc = dist + r - pos + 0.5; let kk = foc / zc
                 let hi = (o === O_STARMID ? RH * 0.5 : surf(s, r, l) + ((o === O_STARHI ? 0.95 : 0.38)))
@@ -1272,22 +1326,22 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
                     let rr = 0.27 * kk
                     for (let q = 0; q <= 5; q += 1) { let a1 = q * PIF / 3 + clock; let a2 = a1 + PIF / 3; addL(sx + cos(a1) * rr, sy + sin(a1) * rr, sx + cos(a2) * rr, sy + sin(a2) * rr) }
                     addL(sx - rr * 0.45, sy, sx + rr * 0.45, sy); addL(sx, sy - rr * 0.45, sx, sy + rr * 0.45)
-                    flushLines(c, (0xFFB8F8FF | 0), (k === 1 ? 0.6 : 1), u * 0.0045, 0.4)
+                    flushLines(c, (0xFFB8F8FF | 0), min(1, sa * 1.06), u * min(0.0045, 0.09 / zc), 0.4)
                     continue
                 }
                 let rr = 0.19 * kk; let sq = rr * (0.35 + 0.65 * abs(cos(clock * 3 + r * 0.4))); let ri = rr * 0.26; let qi = sq * 0.26; n++
                 path.moveTo(sx + sq, sy); path.lineTo(sx + qi, sy + ri); path.lineTo(sx, sy + rr); path.lineTo(sx - qi, sy + ri)
                 path.lineTo(sx - sq, sy); path.lineTo(sx - qi, sy - ri); path.lineTo(sx, sy - rr); path.lineTo(sx + qi, sy - ri); path.close()
             }
-            if (n === 0) continue
-            fill.color = al((0xFFFFE27A | 0), (k === 1 ? 0.55 : 0.95)); c.drawPath(path, fill)
+            if (n === 0) return
+            fill.color = al((0xFFFFE27A | 0), sa); c.drawPath(path, fill)
         }
     }
 
     // Blöcke einer Reihe: benachbarte gleich hohe Blöcke als ein Körper mit Trennlinien. 
     function drawBlocks(c, s, r, z, a, wd) {
         let z1 = max(NEAR, z); let z2 = max(NEAR, z + 1); if (z2 <= z1) return
-        let base = pal[s * 2 + 1]; let y0 = py(wy(s, 0), z1); let yb2 = py(wy(s, 0), z2); let l = 0
+        let base = pal[s * 2 + 1]; let y0 = py(wy(s, 0), z1); let yb2 = py(wy(s, 0), z2); let l = 0; let wx = fade(z, 14, 40)
         while (l < LANES) {
             let hh = hgtAt(s, r, l); if (hh === 0) { l++; continue }
             let e = l + 1; while (e < LANES && hgtAt(s, r, e) === hh) e++
@@ -1313,12 +1367,13 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
                 let yp = py(wy(s, hp * BH), z1); let xf = px(f - 2.5, z1); let xg = px(g - 2.5, z1)
                 path.rewind(); quad(xf, yp, xg, yp, xg, yt1, xf, yt1); fill.color = al(mix((0xFF150C38 | 0), base, 0.38), 0.94 * a); c.drawPath(path, fill)
                 addL(xf, yp, xg, yp)
-                for (let j = f; j <= g; j += 1) { let xj = px(j - 2.5, z1); addL(xj, yp, xj, yt1); if (j < g && z < 20) { let xk = px(j - 1.5, z1); addL(xj, yp, xk, yt1); addL(xk, yp, xj, yt1) } }
+                for (let j = f; j <= g; j += 1) { let xj = px(j - 2.5, z1); addL(xj, yp, xj, yt1); if (j < g && wx > 0.02) { let xk = px(j - 1.5, z1); use(1); addL(xj, yp, xk, yt1); addL(xk, yp, xj, yt1); use(0) } }
                 f = g
             }
             l = e
         }
-        flushLines(c, (0xFFFFFFFF | 0), a, wd * 1.15, (z < 9 ? 0.22 : 0))
+        flushLines(c, (0xFFFFFFFF | 0), a, wd * 1.15, (z < 12 ? 0.22 * fade(z, 7, 12) : 0))
+        use(1); flushLines(c, (0xFFFFFFFF | 0), a * wx, wd * 1.15, 0); use(0)
     }
 
     // Rahmen quer über beide Straßen: Auftakt eines Abschnitts (mit Symbol an beiden Pfosten) bzw. Schwerkraft-Tor. 
@@ -1350,7 +1405,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         for (let k = 0; k <= 4; k += 1) addL(ax(l, z, k), ay(s, z, k), ax(l, z, k + 1), ay(s, z, k + 1))
         if (last) for (let k = 0; k <= 4; k += 1) addL(ax(l, z2, k), ay(s, z2, k), ax(l, z2, k + 1), ay(s, z2, k + 1))
         for (let k = 1; k <= 4; k += 1) addL(ax(l, z, k), ay(s, z, k), ax(l, z2, k), ay(s, z2, k))
-        flushLines(c, col, a * ((first ? 1 : 0.7)), wd * ((first ? 1.9 : 1)), (first && z < 24 ? 0.35 : 0))
+        flushLines(c, col, a * ((first ? 1 : 0.7)), wd * ((first ? 1.9 : 1)), (first && z < 34 ? 0.35 * fade(z, 16, 34) : 0))
     }
 
     function shipVerts(roll, pitch, sy, yy) {
@@ -1849,7 +1904,7 @@ const PAL = [   // Boden 1/2, Decke 1/2, Sonne, Hintergrund
         ],
         get host() { return host; }, set host(h) { host = h; },
         reset, update, render, touchDown, touchMove, touchUp, intensity,
-        debug() { return { obj, streak, ahead, cr, generateTo, RH, PADF, tile, tun, hgt, shield, pos, x, y, flDur, flipP, side, state, lane, camA, deathCause, flipDir, pth, jmp, gate, MSK, vAt, tileAt, objAt, tunAt, hgtAt, autAt, sec, jumpLen }; }
+        debug() { return { obj, streak, ahead: AHEAD, cr, generateTo, RH, PADF, tile, tun, hgt, shield, pos, x, y, flDur, flipP, side, state, lane, camA, deathCause, flipDir, pth, jmp, gate, MSK, vAt, tileAt, objAt, tunAt, hgtAt, autAt, sec, jumpLen }; }
     };
     Arcade.register(game);
 })();
