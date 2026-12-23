@@ -93,6 +93,9 @@
     const bassBars = tune && tune.bassBars != null ? barList(tune.bassBars).map(words) : null;
     const stabBars = tune ? barList(tune.stabs) : null, kickBars = tune ? barList(tune.kickBars) : null;
     const snareBars = tune ? barList(tune.snareBars) : null, hatBars = tune ? barList(tune.hatBars) : null;
+    const percBars = tune ? barList(tune.percBars) : null;
+    const tuneBass = tune && tune.bassLine != null ? parseVoice(tune.bassLine) : null;
+    const tuneCnt = tune && tune.counter != null ? parseVoice(tune.counter) : null;
     const hit = (l, bar, bt, ch) => { if (!l) return false; const p = l[bar % l.length]; return bt < p.length && p[bt] === (ch || 'x'); };
 
     const dp = DRUM_PATTERNS[song.drums] || ["................", "................", "................"];
@@ -102,6 +105,8 @@
 
     const melody = new Array(BARS * BAR).fill(0);
     let phrase = 0, tick = 0;
+    const loopFrom = clamp(tune && tune.loopStart ? Math.floor(tune.loopStart) : 0, 0, bars - 1);
+    const barOf = t => { const b = Math.floor(t / BAR); return b < bars || loopFrom === 0 ? b % bars : loopFrom + (b - bars) % (bars - loopFrom); };
 
     const semi = deg => { const o = Math.floor(deg / 7), i = deg - o * 7; return song.scale[i] + 12 * o; };
     const chordDeg = bar => { const n = song.prog.length; return song.prog[((bar % n) + n) % n]; };
@@ -153,21 +158,23 @@
 
     function step(intensity) {
       let it = +intensity; if (!(it >= 0)) it = 0; if (it > 1) it = 1;
-      const bt = tick % BAR, bar = Math.floor(tick / BAR) % bars;
+      const bt = tick % BAR, bar = barOf(tick);
       const tempoF = tune && tune.barTempo ? tune.barTempo[bar % tune.barTempo.length] : 1;
       const bpm = (song.bpm + (song.bpmMax - song.bpm) * it) * tempoF, beat = 60 / bpm;
       const sw = clamp(song.swing, 0, 0.33) * 0.5;
       const ev = {
         tick, bar, bt, bpm, intensity: it, dur: beat * (tick % 4 < 2 ? 0.5 + sw : 0.5 - sw) / 2,
         chord: null, leadWave: null, stab: false, kick: false, snare: false, hat: 0,
-        bass: null, bassLen: 0, lead: null, harm: null
+        bass: null, bassLen: 0, lead: null, harm: null, counter: null, perc: null
       };
       if (!tune && bt === 0 && bar === 0 && tick > 0) { phrase++; generate(); }
 
       const c = chordDeg(bar);
-      ev.chord = [semi(c), semi(c + 2), semi(c + 4)];
+      const sh = tune && tune.chordShift ? tune.chordShift[bar % tune.chordShift.length] : 0;
+      ev.chord = [semi(c) + sh, semi(c + 2) + sh, semi(c + 4) + sh];
       if (bt === 0 && tune && tune.barLeadWave) ev.leadWave = tune.barLeadWave[bar % tune.barLeadWave.length];
       if (hit(stabBars, bar, bt)) ev.stab = true;
+      if (percBars) { const p = percBars[bar % percBars.length], ch = bt < p.length ? p[bt] : '.'; if (ch === '1' || ch === '2' || ch === '3' || ch === 'c') ev.perc = ch; }
 
       if (song.drums !== Drums.NONE) {
         const isFill = !!tune && tune.autoFill !== false && bar % 8 === 7 && bt >= 12;
@@ -184,7 +191,14 @@
       const bassRoot = song.root - 12 + ev.chord[0] + 12 * def(tune && tune.bassOctave, 0);
       const bass = (m, len) => { ev.bass = m; ev.bassLen = len; };
       const bp = bassBars ? bassBars[bar % bassBars.length] : (bar >= Math.floor(bars / 2) ? (bassPatB || bassPatA) : bassPatA);
-      if (bp) {
+      if (tuneBass) {
+        const at0 = (bar * BAR + bt) % tuneBass.length, n = tuneBass[at0];
+        if (n !== HOLD && n !== REST) {
+          let hold = 1;
+          while (bt + hold < BAR && tuneBass[at0 + hold] === HOLD) hold++;
+          bass(n, hold * (15 / bpm) * 0.78);
+        }
+      } else if (bp) {
         const tok = bp[bt % bp.length];
         if (tok !== '.' && tok !== '-') {
           let hold = 1;
@@ -208,6 +222,7 @@
       if (tuneLead) {
         const n = tuneLead[at]; if (n !== HOLD) ev.lead = n;
         if (tuneHarm) { const m = tuneHarm[at]; if (m !== undefined && m !== HOLD) ev.harm = m; }
+        if (tuneCnt) { const m = tuneCnt[at % tuneCnt.length]; if (m !== HOLD) ev.counter = m; }
       } else {
         const n = melody[at];
         if (n === REST) ev.lead = REST; else if (n !== HOLD) ev.lead = song.root + 12 * song.leadOctave + semi(n);
@@ -377,6 +392,13 @@
       g.harmEnv = gain(0, g.harmOn);
       g.harm = tone(w, gain(0.105 * waveGain(w), g.harmEnv));
     }
+    if (tune.counter != null) {
+      const w = def(tune.counterWave, Wave.PULSE12);
+      g.cntEnv = gain(0, pan(0.75, 1.25));
+      g.cnt = tone(w, gain(0.09 * waveGain(w) * def(tune.counterGain, 1), g.cntEnv));
+      const send = def(tune.counterEcho, 0);
+      if (send > 0) g.cntEnv.connect(gain(send, g.dl));
+    }
     g.bassEnv = gain(0, center);
     g.bass = tone(song.bassWave, gain(0.26 * waveGain(song.bassWave) * def(tune.bassGain, 1), g.bassEnv));
     g.arpOn = gain(0, pan(1.2, 0.8));
@@ -393,6 +415,12 @@
       tone(Wave.SINE, g.snareTone).frequency.value = 190;
       g.hatEnv = gain(0, gain(0.07 * dg, pan(0.8, 1.2)));
       noise(filter([0.4, -0.4], [1, -0.4], g.hatEnv));
+    }
+    if (tune.percBars != null) {
+      g.tomEnv = gain(0, center);
+      g.tom = tone(Wave.SINE, g.tomEnv);
+      g.crashEnv = gain(0, gain(0.085 * def(tune.drumGain, 1), L, R));
+      noise(filter([0.5, -0.5], [1, -0.5], g.crashEnv));
     }
     return g;
   }
@@ -452,6 +480,18 @@
       if (ev.harm !== null) {
         if (ev.harm === REST) noteOff(g.harmEnv.gain, t, 0.0113);
         else { g.harm.frequency.setValueAtTime(mtof(ev.harm), t); noteOn(g.harmEnv.gain, t, 0.0028, 0.05, 0.7); }
+      }
+    }
+    if (ev.counter !== null && g.cnt) {
+      if (ev.counter === REST) noteOff(g.cntEnv.gain, t, 0.0076);
+      else { g.cnt.frequency.setValueAtTime(mtof(ev.counter), t); noteOn(g.cntEnv.gain, t, 0.0023, 0.04, 0.6); }
+    }
+    if (ev.perc !== null && g.tom) {
+      if (ev.perc === 'c') strike(g.crashEnv.gain, t, 1, 1 / 4.5);
+      else {
+        const hz = ev.perc === '1' ? 196 : ev.perc === '2' ? 147 : 98, f = g.tom.frequency;
+        f.cancelScheduledValues(t); f.setValueAtTime(hz * 1.6, t); f.setTargetAtTime(hz, t, 1 / 30);
+        strike(g.tomEnv.gain, t, 0.34, 1 / 9);
       }
     }
     if (ev.stab && g.stabs) {

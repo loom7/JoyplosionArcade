@@ -5,15 +5,32 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+/* Mitgelieferte Android-Schriften (Lizenzen: fonts/LICENSES.txt), damit Texte auf jedem Gerät gleich aussehen. Eigene Namen: Systemschriften kommen nie zuvor. */
+@font-face{font-family:"Joy Condensed";font-weight:400;font-style:normal;font-display:block;src:url(fonts/condensed-400.woff2) format("woff2")}
+@font-face{font-family:"Joy Condensed";font-weight:700;font-style:normal;font-display:block;src:url(fonts/condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Joy Condensed";font-weight:700;font-style:italic;font-display:block;src:url(fonts/condensed-700i.woff2) format("woff2")}
+@font-face{font-family:"Joy Casual";font-weight:400;font-style:normal;font-display:block;src:url(fonts/casual-400.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:300;font-style:normal;font-display:block;src:url(fonts/sans-300.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:400;font-style:normal;font-display:block;src:url(fonts/sans-400.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:500;font-style:normal;font-display:block;src:url(fonts/sans-500.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:700;font-style:normal;font-display:block;src:url(fonts/sans-700.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:900;font-style:normal;font-display:block;src:url(fonts/sans-900.woff2) format("woff2")}
+@font-face{font-family:"Joy Sans";font-weight:900;font-style:italic;font-display:block;src:url(fonts/sans-900i.woff2) format("woff2")}
+@font-face{font-family:"Joy Serif";font-weight:700;font-style:normal;font-display:block;src:url(fonts/serif-700.woff2) format("woff2")}
+@font-face{font-family:"Joy Serif";font-weight:700;font-style:italic;font-display:block;src:url(fonts/serif-700i.woff2) format("woff2")}
+@font-face{font-family:"Joy Mono";font-weight:400;font-style:normal;font-display:block;src:url(fonts/mono-400.woff2) format("woff2")}
+@font-face{font-family:"Joy Symbols";font-weight:400;font-style:normal;font-display:block;src:url(fonts/symbols-400.woff2) format("woff2")}
+@font-face{font-family:"Joy Symbols 2";font-weight:400;font-style:normal;font-display:block;src:url(fonts/symbols2-400.woff2) format("woff2")}
 </style></head>
 <body><canvas id="c"></canvas>
 <script src="audio.js"></script>
 <script>
 "use strict";
 // ---------------------------------------------------------------------------------------------
-// Joyplosion Arcade – Web-Host: Menü, Spielfeld, Eingabe, Spielablauf, Partikel, Highscores.
-// Spiele melden sich mit Arcade.register(game) an (Vertrag: CONTRACT.md) und werden laut manifest.json
-// beim ersten Start nachgeladen. Musik und Effekte kommen aus audio.js (GameAudio); fehlt die Datei, läuft alles stumm.
+// Joyplosion Arcade – Web-Host, übertragen aus GameView.kt: Menü (HEUTE / MEDAILLEN / SPIELE / RANGLISTE), Tagesspiel,
+// Versuche, Pausen, Vorlesetest, Spielablauf, Eingabe, Partikel. Spiele melden sich mit Arcade.register(game) an
+// (Vertrag: CONTRACT.md) und werden laut manifest.json nachgeladen. Ablage, Ranglisten, Spracherkennung und
+// Bildschirmdrehung liefert die Android-Hülle über die Brücke (BRIDGE.md); im Browser ersetzt sie LocalBridge.
 // ---------------------------------------------------------------------------------------------
 
 // Konstanten für die Spiele, falls audio.js sie nicht liefert (oder beim Laden abgebrochen ist)
@@ -25,37 +42,322 @@ if (missing(() => Scales)) window.Scales = { MAJOR: [0,2,4,5,7,9,11], MINOR: [0,
   LYDIAN: [0,2,4,6,7,9,11], PHRYGIAN: [0,1,3,5,7,8,10], PENTA_MAJOR: [0,2,4,7,9,12,14], PENTA_MINOR: [0,3,5,7,10,12,15], WHOLE_TONE: [0,2,4,6,8,10,12] };
 
 (function () {
+// PALM-BEGIN  Handflächenerkennung (Schicht vor Spiel und Menü; gleiche Logik und Namen wie in GameView.kt)
+const EDGE_MM = 9;                // Randzone: Abstand zum Bildschirmrand …
+const EDGE_MIN_FRAC = 0.04;       // … mindestens dieser Anteil der kurzen Bildschirmseite
+const B_MAJOR_MM = 13;            // B: große Auflage beim Aufsetzen
+const B_OVAL_MAJOR_MM = 10;       // B: längliche Auflage ab dieser großen Achse …
+const B_OVAL_RATIO = 1.8;         //    … und diesem Verhältnis groß/klein
+const BOTTOM_MAJOR_MM = 19;       // Am unteren Rand tippen Daumen flach auf (z. B. Konsole in Sky Flip): dort gilt nur diese höhere Schwelle
+const C_STAY_MM = 12;             // C: nie weiter als so weit vom Rand …
+const C_MAJOR_MM = 15;            //    … und Auflage wächst auf diesen Wert
+const D_REST_S = 0.6;             // D: ruht so lange …
+const D_MOVE_MM = 2;              //    … mit weniger Bewegung als das
+const D_MAJOR_MM = 9;             // D: Mindestauflage, falls Größen gemeldet werden
+const D_NOSIZE_EDGE_MM = 3;       // D: sonst Startpunkt höchstens so weit vom Rand
+const SIZE_EPS_MM = 0.01;         // Größen gelten erst als brauchbar, wenn sie sich unterscheiden
+
+/** Zustand je Berührung. Koordinaten in Bildschirm-Pixeln, Größen in mm, Zeiten in Sekunden. */
+function PalmGuard() {
+  const ps = new Map();
+  let w = 1, h = 1, ppm = 1, firstMajor = 0, sizesVary = false;
+  const g = {
+    total: 0, byRule: [0, 0, 0, 0],   // ignorierte Berührungen, gesamt und je Regel A–D
+    screen(width, height, pxPerMm) { w = width; h = height; ppm = pxPerMm; },
+    clear() { ps.clear(); }
+  };
+  const edgeMm = (x, y) => Math.min(x, w - x, y, h - y) / ppm;
+  function note(major) {
+    if (!(major > 0)) return;
+    if (!firstMajor) firstMajor = major; else if (Math.abs(major - firstMajor) > SIZE_EPS_MM) sizesVary = true;
+  }
+  function ignore(p, rule) { p.ignored = true; p.slot = -1; g.byRule[rule]++; g.total++; }
+  function freeSlot() { let s = 0; const used = [...ps.values()]; while (used.some(p => p.slot === s)) s++; return s; }
+  /** Neue Berührung; dropped erhält ältere, die dadurch nachträglich als Handfläche gelten (Regel D). */
+  g.down = function (id, x, y, major, minor, palm, t, dropped) {
+    ps.delete(id);
+    note(major);
+    const e = edgeMm(x, y), inEdge = e <= Math.max(EDGE_MM, EDGE_MIN_FRAC * Math.min(w, h) / ppm);
+    const bottom = (h - y) / ppm <= e + 0.01;
+    const p = { id, x, y, ax: x, ay: y, major, startEdge: e, inEdge, bottom, anchorT: t, stayed: true, ignored: false, slot: -1 };
+    const big = sizesVary && (bottom ? major >= BOTTOM_MAJOR_MM : (major >= B_MAJOR_MM || (major >= B_OVAL_MAJOR_MM && minor > 0 && major / minor >= B_OVAL_RATIO)));
+    if (palm) ignore(p, 0);
+    else if (inEdge && big) ignore(p, 1);
+    else {
+      for (const o of ps.values()) {
+        if (o.ignored || !o.inEdge || t - o.anchorT < D_REST_S) continue;
+        const rests = sizesVary && o.major > 0 ? o.major >= D_MAJOR_MM : o.startEdge <= D_NOSIZE_EDGE_MM;
+        if (rests) { dropped.push(o); ignore(o, 3); }
+      }
+      p.slot = freeSlot();
+    }
+    ps.set(id, p);
+    return p;
+  };
+  /** Bewegung: false = nicht weitergeben. Wird die Berührung jetzt zur Handfläche, landet sie in dropped. */
+  g.move = function (id, x, y, major, palm, t, dropped) {
+    const p = ps.get(id); if (!p) return true;
+    if (p.ignored) return false;
+    note(major);
+    p.major = Math.max(p.major, major);
+    if (edgeMm(x, y) > C_STAY_MM) p.stayed = false;
+    const rule = palm ? 0 : p.inEdge && p.stayed && sizesVary && major >= (p.bottom ? BOTTOM_MAJOR_MM + 2 : C_MAJOR_MM) ? 2 : -1;
+    if (rule >= 0) { dropped.push(p); ignore(p, rule); return false; }   // p.x/p.y: letzte weitergegebene Position
+    p.x = x; p.y = y;
+    if (Math.hypot(x - p.ax, y - p.ay) / ppm >= D_MOVE_MM) { p.ax = x; p.ay = y; p.anchorT = t; }
+    return true;
+  };
+  /** Ende der Berührung: false = nicht weitergeben. */
+  g.end = function (id) { const p = ps.get(id); if (!p) return true; ps.delete(id); return !p.ignored; };
+  return g;
+}
+// PALM-END
 const U = 720, LONG = 1600, MAX_PX = 1920;
 const IN_SHELL = location.hostname === 'arcade.local';       // läuft in der Android-Hülle
-const MENU = 0, READY = 1, PLAY = 2, PAUSED = 3, OVER = 4;
+const BOOT = 0, MENU = 1, READING = 2, READY = 3, PLAY = 4, PAUSED = 5, OVER = 6, ROTATE = 7;
+const STATE_NAMES = ['BOOT', 'MENU', 'READING', 'READY', 'PLAY', 'PAUSED', 'OVER', 'ROTATE'];
+const T_TODAY = 0, T_MEDALS = 1, T_GAMES = 2, T_BOARD = 3;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
 
-let state = MENU, game = null, entry = null;
-let list = [], version = '', menuMsg = 'Lade Spieleliste …', scoreMsg = '', crashMsg = '';
-let clock = 0, overT = 0, roundTime = 0, score = 0, curIntensity = 0, newRecord = false, checking = false;
-const games = {}, best = {};
+let state = BOOT, bootMsg = 'Version wird geprüft …', outdated = false;
+let tab = T_TODAY, boardGame = 0, pickTest = false;
+let game = null, gameTheme = null, gameIdx = 0, testRun = false;
+let version = '', manifest = null, crashMsg = '';
+let clock = 0, overT = 0, roundTime = 0, score = 0, curIntensity = 0, newLocal = false, newGlobal = false;
+const games = {}, byId = [];                                 // geladene Spiele nach key; Manifest-Einträge nach Spielnummer
 
-// ---------- Ton (jede Störung in audio.js bleibt ohne Folgen für das Spiel) ----------
+// ---------------------------------------------------------------------------------------------
+// Brücke zur Hülle (BRIDGE.md) bzw. Ersatz im Browser
+// ---------------------------------------------------------------------------------------------
+const BRIDGE_MIN = 2, GAMES = 30;
+let cfg = { variant: 'standard', lang: '', read: 0, test: true, shell: '', rev: '' };
+let kv = {};                                                 // dauerhafte Werte (Versuche, Pausen, Satz-Zähler)
+let bridge = null;
+
+function shellCall(m, a) {
+  return fetch('/__b?m=' + m + '&a=' + encodeURIComponent(JSON.stringify(a || {})) + '&t=' + Date.now(), { headers: { 'X-Arcade': '2' } })
+    .then(r => { if (r.ok === false) throw new Error('Brücke antwortet nicht'); return r.json(); })
+    .then(j => { if (!j || !j.ok) throw new Error('Brücke ' + m + ': ' + (j && j.error)); return j; });
+}
+/** Buchstaben, Zahlen, Leerzeichen, . _ - (max. 16 Zeichen) wie OnlineScores.sanitize. */
+const sanitizeName = s => String(s || '').replace(/[^\p{L}\p{Nd} _.\-]/gu, '').trim().replace(/ +/g, ' ').slice(0, 16);
+const splitWords = s => { const words = [], starts = []; for (const l of s) { starts.push(words.length); words.push(...l.split(/\s+/).filter(Boolean)); } return { words, starts }; };
+
+/** Browser ohne Hülle: alles bleibt in localStorage; Variante über ?v=standard|de|en, Lesetest zum Überspringen. */
+function LocalBridge() {
+  const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const m = /[?&]v=(standard|de|en)\b/.exec(location.search || ''), variant = m ? m[1] : 'standard';
+  let store = {}; try { store = JSON.parse(get('arcade_kv', '{}')) || {}; } catch (e) {}
+  const bestOf = id => +get('b_' + id, 0) || 0;
+  const scores = () => ({ ok: true, seq: ++seq, loading: false, status: 'Ranglisten gibt es nur in der App', name: get('name', ''), shared: false, pending: false,
+    bests: Array.from({ length: GAMES }, (_, i) => bestOf(i)), lists: null, medals: null });
+  let seq = 0, sid = 0, words = [];
+  const calls = {
+    hello: () => ({ ok: true, bridge: 2, shell: 'Browser', variant, lang: variant === 'standard' ? '' : variant, read: variant === 'de' ? 1 : variant === 'en' ? 2 : 0, test: variant === 'standard', rev: '', kv: store }),
+    'kv.set': a => { Object.assign(store, a.set); put('arcade_kv', JSON.stringify(store)); return { ok: true }; },
+    online: () => ({ ok: true, online: true, rev: '' }),
+    scores, refresh: scores,
+    submit: a => { if (a.score > bestOf(a.id)) put('b_' + a.id, a.score); return scores(); },
+    'name.ask': () => { let n = null; try { n = sanitizeName(prompt('Spielername für die Online-Rangliste (max. 16 Zeichen)', get('name', ''))); } catch (e) {} if (n) put('name', n); setTimeout(() => onShell('scores', {}), 0); return { ok: true }; },
+    'read.start': a => { const w = splitWords(a.s); words = w.words; return { ok: true, sid: ++sid, words: w.words, starts: w.starts }; },
+    'read.stop': () => ({ ok: true }),
+    orient: () => ({ ok: true })
+  };
+  const f = (m, a) => new Promise((ok, err) => { const c = calls[m]; if (!c) err(new Error(m)); else ok(c(a || {})); });
+  /** Ersatz für die Spracherkennung: n Wörter weiter (Leertaste/Tippen) bzw. alle. */
+  f.skipWords = n => { const cur = Math.min(words.length, reader.cur + n); onShell('read', { sid, cur, level: 0.5, listening: true, heard: words.slice(Math.max(0, cur - 3), cur).join(' '), error: '', done: cur >= words.length, mic: true }); };
+  return f;
+}
+const call = (m, a) => { try { return bridge(m, a); } catch (e) { return Promise.reject(e); } };
+/** Werte dauerhaft ablegen; Ergebnis true, wenn die Hülle es bestätigt hat. */
+function kvPut(set) { for (const k in set) kv[k] = String(set[k]); const s = {}; for (const k in set) s[k] = kv[k]; return call('kv.set', { set: s }).then(() => true, e => { console.error(e); return false; }); }
+const kvInt = k => parseInt(kv[k], 10) || 0;
+
+// ---------- Ranglisten-Stand ----------
+let board = { loading: true, status: '', name: '', shared: false, pending: false, lists: null, medals: null }, boardSeq = 0;
+const bests = new Array(GAMES).fill(0);
+function applyScores(j) {
+  if (!j || !(j.seq > boardSeq)) return; boardSeq = j.seq; board = j;
+  (j.bests || []).forEach((b, i) => { if (i < GAMES && b > bests[i]) bests[i] = b; });
+}
+const loadScores = m => call(m || 'scores').then(applyScores, e => console.error(e));
+const listOf = g => board.lists ? board.lists[g] || null : null;
+const topScore = g => { const l = listOf(g); return l && l.length ? l[0][1] : 0; };
+const rankOfOwn = g => { const l = listOf(g); return l ? l.findIndex(e => e[2]) + 1 : 0; };
+
+/** Ereignisse der Hülle. */
+function onShell(type, d) {
+  if (type === 'scores') loadScores();
+  else if (type === 'read') { if (state === READING && d.sid === reader.sid) Object.assign(reader, d); else if (d.sid > reader.sid) reader.early = d; }
+  else if (type === 'pause') { if (state === READING) cancelReading(); else if (state === PLAY) pause(); }
+}
+window.onShell = onShell;
+
+// ---------------------------------------------------------------------------------------------
+// Tagesspiel, Versuche, Leseeinheiten, Pausen (Regeln und Zahlen aus GameView.kt / Games.kt)
+// ---------------------------------------------------------------------------------------------
+const WAIT_MS = 180000;
+const maxTries = () => cfg.read <= 0 ? 7 : cfg.lang === 'en' ? 13 : 19;      // Standard 7, Deutsch 19, Englisch 13
+const unitStep = () => cfg.lang === 'en' ? 4 : 6;                              // Sätze steigen: Deutsch alle 6 Versuche, Englisch alle 4
+const pad2 = n => String(n).padStart(2, '0');
+function today() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+/** Spiel des Tages – für alle Spieler gleich (Tage seit 1.1.1970 nach örtlichem Datum, modulo 30). */
+function todayIndex() {
+  const set = settings().tagesspiel, key = set && set[today()];                 // Ausnahmen je Datum (settings.json)
+  if (key) for (const e of byId) if (e && e.key === key) return e.id;
+  const d = new Date(), days = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); return ((days % GAMES) + GAMES) % GAMES;
+}
+/** Einstellungen aus webport/settings.json (über manifest.json). */
+const NO_SETTINGS = {};
+const settings = () => (manifest && manifest.settings) || NO_SETTINGS;
+/** Zeitfaktor der Spiele: je Sprachfassung mal je Spiel; 1 = normal, 0.95 = 5 % langsamer. Nur 0,5 bis 2 sind gültig. */
+function tempoOf(key) {
+  const s = settings(), a = s.tempo && +s.tempo[cfg.lang || 'standard'], b = s.tempoJeSpiel && +s.tempoJeSpiel[key], f = (a || 1) * (b || 1);
+  return f >= 0.5 && f <= 2 ? f : 1;
+}
+/** Musikspiele: Das Lied läuft mit dem Zeitfaktor mit (gleiche Tonhöhe, anderes Tempo). Alle anderen Lieder bleiben unverändert. */
+function songAt(g, f) {
+  const m = settings().musikFolgtTempo; if (f === 1 || !g.song || !m || m.indexOf(g.info.key) < 0) return g.song;
+  return Object.assign({}, g.song, { bpm: g.song.bpm * f, bpmMax: (g.song.bpmMax || g.song.bpm) * f });
+}
+let tempo = 1, roundSong = null;                             // gelten für die laufende Runde
+const triesUsed = () => kv.triesDay === today() ? kvInt('tries') : 0;
+const triesLeft = () => Math.max(0, maxTries() - triesUsed());
+function consumeTry() {
+  const used = triesUsed(); if (used >= maxTries()) return Promise.resolve(false);
+  return kvPut({ triesDay: today(), tries: used + 1 });
+}
+/** Lese-Einheiten vor dem nächsten Versuch, wenn schon used Runden gespielt sind (1. Runde frei, dann alle 6 Runden eine mehr). */
+const unitsAfter = used => used < 1 ? 0 : 1 + Math.floor((used - 1) / unitStep());
+/** Anzahl vorzulesender Sätze vor dem nächsten Versuch (Deutsch: Einheit = 1 Satz, Englisch: 2 Sätze). */
+const sentencesNow = () => cfg.read <= 0 ? 0 : cfg.read * unitsAfter(triesUsed());
+const needsReading = () => sentencesNow() > 0;
+/** Nach je 6 gelesenen Einheiten folgt eine Pause: nach Runde 7, 10, 13, 15 und 17. */
+function waitNeeded(used) {
+  if (cfg.read <= 0 || used < 2 || used >= maxTries()) return false;
+  let cum = 0; for (let k = 1; k < used; k++) cum += unitsAfter(k);
+  return cum > 0 && cum % 6 === 0;
+}
+/** Verbleibende Pause in ms (0 = keine). Startet die Pause, sobald sie fällig ist. */
+function waitLeftMs() {
+  const used = triesUsed(); if (!waitNeeded(used)) return 0;
+  const now = Date.now();
+  if (kv.waitFor !== String(used) || kv.waitDay !== today()) { kvPut({ waitFor: used, waitDay: today(), waitUntil: now + WAIT_MS }); return WAIT_MS; }
+  let until = kvInt('waitUntil');
+  if (until - now > WAIT_MS) { until = now + WAIT_MS; kvPut({ waitUntil: until }); }   // Uhr wurde verstellt
+  return Math.max(0, until - now);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ton (jede Störung in audio.js oder special.js bleibt ohne Folgen für das Spiel)
+// ---------------------------------------------------------------------------------------------
 const GA = (function () { try { return typeof GameAudio !== 'undefined' ? GameAudio : null; } catch (e) { return null; } })();
 let audioWarned = false;
 function audio(fn, a, b) {
   if (!GA || typeof GA[fn] !== 'function') return undefined;
   try { return GA[fn](a, b); } catch (e) { if (!audioWarned) { audioWarned = true; console.error('audio.js: ' + fn, e); } return undefined; }
 }
-const getIntensity = () => curIntensity;
-const SFX_TAP = { wave: 1, f0: 880, f1: 1175, dur: 0.05, vol: 0.2, noise: 0, arp: null, crush: 0, vibrato: 0 };
+let specialWarned = false;
+/** Eigene Musik von Spielen mit song === null (site/special.js, optional). */
+function special(fn, a, b, c) {
+  const S = window.SpecialMusic; if (!S || typeof S[fn] !== 'function') return undefined;
+  try { return S[fn](a, b, c); } catch (e) { if (!specialWarned) { specialWarned = true; console.error('special.js: ' + fn, e); } return undefined; }
+}
+const getIntensity = () => state === PLAY || state === PAUSED ? curIntensity : 0;
+const SFX_UI = { wave: 1, f0: 900, f1: 1300, dur: 0.05, vol: 0.12, noise: 0, arp: null, crush: 0, vibrato: 0 };
+const SFX_DENY = { wave: 2, f0: 220, f1: 140, dur: 0.25, vol: 0.2, noise: 0, arp: null, crush: 0, vibrato: 0 };
+const SFX_OK = { wave: 1, f0: 523, f1: 523, dur: 0.45, vol: 0.22, noise: 0, arp: [0, 4, 7, 12], crush: 0, vibrato: 0 };
+const SFX_WORD = { wave: 5, f0: 880, f1: 1320, dur: 0.08, vol: 0.15, noise: 0, arp: null, crush: 0, vibrato: 0 };
 const SFX_START = { wave: 1, f0: 523, f1: 523, dur: 0.18, vol: 0.22, noise: 0, arp: [0, 7, 12], crush: 0, vibrato: 0 };
 const SFX_OVER = { wave: 4, f0: 330, f1: 70, dur: 0.6, vol: 0.28, noise: 0.1, arp: null, crush: 0, vibrato: 0 };
-const SFX_RECORD = { wave: 1, f0: 523, f1: 523, dur: 0.6, vol: 0.26, noise: 0, arp: [0, 4, 7, 12, 7, 12, 16, 12], crush: 0, vibrato: 0 };
+const sfxUi = () => audio('sfx', SFX_UI);
+
+// Musik mit Lautstärke je Spielzustand (Ersatz für Tiefpass und Tonband-Effekt der App: weich auf- und abblenden)
+let playing = '', musicVol = 0.7, musicSet = -1, menuSong = -1;
+function playMusic(g, intensityFn, scoreFn, vol, song) {
+  stopMusic(); musicVol = vol; musicSet = -1; applyVolume();
+  if (g.song === null && window.SpecialMusic) { playing = 'special'; special('start', g.info.key, intensityFn, scoreFn); }
+  else { playing = 'chip'; audio('play', song || g.song, intensityFn); }
+}
+function stopMusic() { if (playing === 'special') special('stop'); audio('stop'); playing = ''; }
+function pauseMusic(on) { const f = on ? 'pause' : 'resume'; if (playing === 'special') special(f); audio(f); }
+function applyVolume() { if (Math.abs(musicVol - musicSet) < 0.004) return; musicSet = musicVol; audio('setVolume', musicVol); special('setVolume', musicVol); }
+function stepVolume(dt) {
+  const target = state === PLAY || state === PAUSED ? 1 : state === READY ? 0.3 : state === READING ? 0 : state === OVER ? 0.25 : 0.7;
+  musicVol = target > musicVol ? Math.min(target, musicVol + dt / 0.9) : Math.max(target, musicVol - dt / 1.3);
+  applyVolume();
+}
+/** Menümusik: Lied des Tagesspiels, ruhig (Intensität 0,15). */
+function setMenuSong() {
+  const id = todayIndex(), e = byId[id]; menuSong = id; if (!e) return;
+  loadGame(e).then(g => { if (menuSong === id && (state === MENU || state === ROTATE && !pending)) playMusic(g, () => 0.15, () => 6, 0.2); }, () => {});
+}
+
+// Jubel bei Rekorden: Aufnahme (Weltrekord) bzw. Robo-Stimme (persönlicher Rekord) mit Fanfare, aus SoundEngine.kt
+const CHEER = (function () {
+  const SR = 44100, D = 1 / SR, TAU = 2 * Math.PI, V = [[300, 870, 2240], [500, 840, 2410], [270, 2290, 3010], [530, 1840, 2480], [750, 1150, 2450]], BW = [90, 110, 160], G = [1, 0.55, 0.25];
+  // Segment: Dauer, Tonhöhe von/bis, Vokal von/bis (U O I E A), Stimme, Hauch, Vibrato, Formant-Skalierung, Tiefe
+  const LOCAL = [[0.07,190,220,0,0,0.6,0,0,1,0],[0.15,220,280,0,1,1,0,0,1,0],[0.06,280,300,1,1,0.1,0.6,0,1,0],[0.80,300,480,1,0,1,0.02,1,1,0]];
+  const GLOBAL = [[0.06,300,340,0,0,0.6,0,0,1.12,0],[0.20,340,520,0,1,1,0,0,1.12,0],[0.05,520,520,1,1,0.1,0.6,0,1.12,0],[0.22,520,660,1,0,1,0,0,1.12,0],[0.05,660,660,0,0,0.1,0.6,0,1.12,0],
+    [0.22,660,780,0,1,1,0,0,1.12,0],[0.05,780,780,1,1,0.1,0.6,0,1.12,0],[0.65,780,1050,1,0,1,0.02,1,1.12,0],[0.18,1050,95,0,0,0,0,0,1,0],[0.10,92,100,2,2,0.8,0,0,0.78,1],[0.22,100,104,2,3,1,0.02,0,0.78,1],[1.20,104,68,3,4,1,0.04,0.6,0.78,1]];
+  let pcm = null, pcmRate = 8000, ac = null; const buffers = {};
+  function parseWav(ab) {
+    const v = new DataView(ab); let pos = 12, rate = 8000;
+    while (pos + 8 <= v.byteLength) {
+      const id = String.fromCharCode(v.getUint8(pos), v.getUint8(pos + 1), v.getUint8(pos + 2), v.getUint8(pos + 3)), len = v.getUint32(pos + 4, true);
+      if (id === 'fmt ') rate = v.getUint32(pos + 12, true);
+      if (id === 'data') { const n = Math.min(len, v.byteLength - pos - 8) >> 1; pcm = new Float32Array(n); for (let i = 0; i < n; i++) pcm[i] = v.getInt16(pos + 8 + i * 2, true) / 32768; pcmRate = rate; return; }
+      pos += 8 + len + (len & 1);
+    }
+  }
+  function render(global) {
+    const rec = global && pcm, segs = rec ? null : global ? GLOBAL : LOCAL, total = segs ? segs.reduce((a, s) => a + s[0], 0) : pcm.length / pcmRate;
+    const fanLen = global ? 1.6 : 0.6, out = new Float32Array(Math.ceil(Math.max(0.35 + total, fanLen) * SR));
+    const notes = global ? [76, 79, 83, 88, 91, 95, 100, 95, 91, 88, 91, 95, 100] : [76, 79, 83, 88, 91];
+    let ph = 0;
+    for (let i = 0; i < fanLen * SR; i++) { const t = i * D; ph += 440 * Math.pow(2, (notes[Math.min(notes.length - 1, Math.floor(t / 0.07))] - 69) / 12) * D; if (ph > 1) ph -= 1; out[i] = (ph < 0.5 ? 1 : -1) * 0.06 * (1 - t / fanLen); }
+    const from = Math.floor(0.35 * SR);
+    if (rec) for (let i = from; i < out.length; i++) { const p = (i - from) * pcmRate * D, k = Math.floor(p); if (k >= pcm.length - 1) break; out[i] += (pcm[k] + (pcm[k + 1] - pcm[k]) * (p - k)) * 0.85; }
+    else {
+      const y1 = [0, 0, 0], y2 = [0, 0, 0]; let k = 0, t = 0, vt = 0, vib = 0, lvl = 0, noi = 0, vp = 0, sp = 0;
+      for (let i = from; i < out.length; i++, t += D, vt += D) {
+        while (k < segs.length && t > segs[k][0]) t -= segs[k++][0]; if (k >= segs.length) break;
+        const s = segs[k], x = Math.min(1, t / s[0]), q = x * x * (3 - 2 * x); vib = (vib + 5.5 * D) % 1;
+        const f0 = (s[1] + (s[2] - s[1]) * q) * (1 + s[7] * 0.035 * Math.sin(vib * TAU) * x);
+        lvl += (s[5] - lvl) * 0.003; noi += (s[6] - noi) * 0.003; vp = (vp + f0 * D) % 1; sp = (sp + f0 * 0.5 * D) % 1;
+        const src = (2 * vp - 1) * lvl + (Math.random() * 2 - 1) * noi; let sum = 0;
+        for (let f = 0; f < 3; f++) { const fr = (V[s[3]][f] + (V[s[4]][f] - V[s[3]][f]) * q) * s[8], r = Math.exp(-Math.PI * BW[f] * D), y = (1 - r) * src + 2 * r * Math.cos(TAU * fr * D) * y1[f] - r * r * y2[f]; y2[f] = y1[f]; y1[f] = y; sum += y * G[f]; }
+        if (s[9] > 0) sum = Math.tanh((sum * 1.6 + Math.sin(sp * TAU) * lvl * 0.35) * (1 + s[9])) * 1.05;
+        out[i] += sum * Math.min(1, vt * 40) * Math.min(1, (total - vt) * 5) * 0.3;
+      }
+    }
+    for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i] * 0.8) * 0.92;
+    return out;
+  }
+  return {
+    load(url) { fetch(url).then(r => r.arrayBuffer()).then(parseWav).catch(() => {}); },
+    render,
+    play(global) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        if (!ac) ac = new AC(); if (ac.state !== 'running' && ac.resume) { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
+        const id = global ? (pcm ? 'g' : 's') : 'l';
+        if (!buffers[id]) { const d = render(global); buffers[id] = ac.createBuffer(1, d.length, SR); buffers[id].getChannelData(0).set(d); }
+        const s = ac.createBufferSource(); s.buffer = buffers[id]; s.connect(ac.destination); s.start();
+      } catch (e) { console.error('Jubel', e); }
+    }
+  };
+})();
 
 // Taktposition: folgt der hörbaren Musik; ohne Ton (oder bei stehendem Ton) läuft sie nach der Uhr weiter
 let beatNow = 0, beatSeen = -1, beatStall = 0;
 function stepBeat(dt) {
-  const a = audio('beat');
+  const a = playing === 'special' ? special('beat') : audio('beat');
   if (typeof a === 'number' && a > -0.5 && a !== beatSeen) { beatSeen = a; beatStall = 0; beatNow = a; return; }
   beatStall += dt;
   if (!(typeof a === 'number' && a > -0.5) || beatStall > 0.3) {
-    const s = game.song; beatNow += dt * (s ? s.bpm + ((s.bpmMax || s.bpm) - s.bpm) * curIntensity : 120) / 60;
+    const s = roundSong || game.song; beatNow += dt * (s ? s.bpm + ((s.bpmMax || s.bpm) - s.bpm) * curIntensity : 120) / 60;
   }
 }
 
@@ -73,9 +375,8 @@ function fxStep(dt) {
   shakeAmt = Math.max(0, shakeAmt - dt * 2.5);
 }
 function fxDraw() {
-  for (let i = 0; i < P_MAX; i++) if (pLife[i] > 0) { ctx.globalAlpha = Math.min(1, pLife[i] * 2); ctx.fillStyle = pCol[i]; ctx.beginPath(); ctx.arc(pX[i], pY[i], pSize[i], 0, 6.2832); ctx.fill(); }
-  ctx.font = fonts.pop; ctx.textAlign = 'center';
-  for (let i = 0; i < POP_MAX; i++) if (popLife[i] > 0) { ctx.globalAlpha = Math.min(1, popLife[i] * 2); ctx.fillStyle = popCol[i]; ctx.fillText(popText[i], popX[i], popY[i]); }
+  for (let i = 0; i < P_MAX; i++) if (pLife[i] > 0) { ctx.globalAlpha = Math.trunc(Math.min(1, pLife[i] * 2) * 255) / 255; ctx.fillStyle = pCol[i]; ctx.beginPath(); ctx.arc(pX[i], pY[i], pSize[i], 0, 6.2832); ctx.fill(); }
+  for (let i = 0; i < POP_MAX; i++) if (popLife[i] > 0) { ctx.globalAlpha = Math.trunc(Math.min(1, popLife[i] * 2) * 255) / 255; txt(popText[i], popX[i], popY[i], U * 0.045, popCol[i], 'center', gameTheme.font); }
   ctx.globalAlpha = 1;
 }
 
@@ -105,174 +406,163 @@ const host = {
   popup(x, y, text, color) { const k = popNext; popNext = (popNext + 1) % POP_MAX; popX[k] = x; popY[k] = y; popText[k] = String(text); popCol[k] = color; popLife[k] = 0.9; }
 };
 
-// ---------- Schrift und Text ----------
+// ---------- Schrift, Farbe, Text ----------
+// SCHRIFT-BEGIN (build.sh wertet diesen Block für die Vorschaubilder mit aus)
+// Zuerst die mitgelieferte Schrift, dann die Symbole, dahinter nur als Notnagel (Datei nicht ladbar) der Android-Name und die Standardfamilie
+const chain = (own, android) => '"' + own + '",' + (own === 'Joy Sans' ? '' : '"Joy Sans",') + '"Joy Symbols","Joy Symbols 2",' + android;
+const F_COND = chain('Joy Condensed', '"sans-serif-condensed",sans-serif'), F_CASUAL = chain('Joy Casual', '"casual",cursive'), F_SANS = chain('Joy Sans', 'sans-serif'), F_BLACK = F_SANS;
+const F_SERIF = chain('Joy Serif', 'serif'), F_MONO = chain('Joy Mono', 'monospace');
+/** Schrift je Spiel wie Theme.font in den Kotlin-Spielen (die Web-Spiele nennen nur Standardfamilien). */
+const NATIVE_FONT = {};
+for (const [font, keys] of [['bold ' + F_COND, 'endlessspirals robotfactory blackhole earthlike skyflip'], ['italic bold ' + F_COND, 'monstertrucks'],
+  ['bold ' + F_CASUAL, 'cowscantswim jellyskyscraper planets spiritbreeze shakethebear dinoballs arcticpenguins rubberballz balloon flowerpower cakeworld bubblegarden'],
+  ['italic 900 ' + F_BLACK, 'haunteddisco'], ['900 ' + F_BLACK, 'volcanojump'], ['bold ' + F_SERIF, 'elephantday pizzarush piratecannons'], ['italic bold ' + F_SERIF, 'darkromance noiricecream'],
+  ['bold ' + F_SANS, 'happyfuture'], ['bold ' + F_MONO, 'shaperunner pixelocean spacerun laserlabyrinth']]) for (const k of keys.split(' ')) NATIVE_FONT[k] = font;
+// SCHRIFT-END
+const nativeTheme = (key, th) => Object.assign({}, th, { font: NATIVE_FONT[key] || th.font });
+const MONO = 'bold ' + F_MONO, fontCache = new Map(), colorCache = new Map();
 // "italic bold serif" + 40 -> "italic bold 40px serif"
 function fontOf(css, size) {
-  const t = (css || 'bold monospace').trim().split(/\s+/); let i = 0;
-  while (i < t.length - 1 && /^(normal|italic|oblique|bold|bolder|lighter|\d+)$/.test(t[i])) i++;
-  return t.slice(0, i).concat(Math.round(size * 10) / 10 + 'px', t.slice(i)).join(' ');
-}
-const MONO = 'bold monospace';
-function fitFont(css, size, text, maxW) { ctx.font = fontOf(css, size); const w = ctx.measureText(text).width; return w > maxW ? fontOf(css, size * maxW / w) : ctx.font = fontOf(css, size); }
-function wrap(text, font, maxW, maxLines) {
-  ctx.font = font; const out = []; let line = '';
-  for (const word of String(text || '').split(/\s+/)) {
-    const next = line ? line + ' ' + word : word;
-    if (line && ctx.measureText(next).width > maxW) { out.push(line); line = word; } else line = next;
+  const px = Math.round(size * 1000) / 1000, key = css + '|' + px; let f = fontCache.get(key);
+  if (!f) {
+    const t = (css || MONO).trim().split(/\s+/); let i = 0;
+    while (i < t.length - 1 && /^(normal|italic|oblique|bold|bolder|lighter|\d+)$/.test(t[i])) i++;
+    f = t.slice(0, i).concat(px + 'px', t.slice(i)).join(' '); if (fontCache.size > 2000) fontCache.clear(); fontCache.set(key, f);
   }
-  if (line) out.push(line);
-  if (out.length > maxLines) { out.length = maxLines; let l = out[maxLines - 1]; while (l && ctx.measureText(l + ' …').width > maxW) l = l.slice(0, -1).trimEnd(); out[maxLines - 1] = l + ' …'; }
+  return f;
+}
+function rgb(css) {
+  let c = colorCache.get(css);
+  if (!c) {
+    let m = /^#([0-9a-f]{6})/i.exec(css); if (m) { const n = parseInt(m[1], 16); c = [n >> 16, n >> 8 & 255, n & 255]; }
+    else if ((m = /^#([0-9a-f])([0-9a-f])([0-9a-f])/i.exec(css))) c = [1, 2, 3].map(i => parseInt(m[i] + m[i], 16));
+    else if ((m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/.exec(css))) c = [+m[1], +m[2], +m[3]]; else c = [255, 255, 255];
+    colorCache.set(css, c);
+  }
+  return c;
+}
+/** Farbe mit Deckkraft 0..255 (ersetzt die vorhandene). */
+function withAlpha(css, a) { const c = rgb(css); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.min(255, Math.max(0, Math.trunc(a))) / 255 + ')'; }
+function lerpColor(a, b, t) { const x = rgb(a), y = rgb(b), k = Math.min(1, Math.max(0, t)); return 'rgb(' + [0, 1, 2].map(i => Math.trunc(x[i] + (y[i] - x[i]) * k)).join(',') + ')'; }
+/**
+ * Schriften der Spiele: Die Web-Spiele nennen nur Standardfamilien („bold 24px sans-serif“); im Original zeichnen alle Spiele ihre Texte in
+ * Theme.font. Deshalb wird jede Schriftangabe eines Spiels auf die mitgelieferte Schrift seines Themas umgesetzt (auch auf Hilfsflächen).
+ * Angaben des Hosts enthalten "Joy …" und gehen unverändert durch.
+ */
+const gameFonts = new Map();
+function mapFont(v) {
+  if (!gameTheme || typeof v !== 'string' || v.indexOf('"Joy ') >= 0) return v;
+  const key = gameTheme.font + '|' + v; let o = gameFonts.get(key);
+  if (o === undefined) { const m = /(\d*\.?\d+)px/.exec(v); o = m ? fontOf(gameTheme.font, +m[1]) : v; if (gameFonts.size > 1000) gameFonts.clear(); gameFonts.set(key, o); }
+  return o;
+}
+for (const C of [typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D, typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D]) {
+  const d = C && Object.getOwnPropertyDescriptor(C.prototype, 'font');
+  if (d && d.set && d.configurable) Object.defineProperty(C.prototype, 'font', { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { d.set.call(this, mapFont(v)); } });
+}
+// Vor dem ersten Bild müssen die Schriften geladen sein (Canvas-Text wartet nicht darauf); höchstens 2 s, danach geht es mit Ersatzschrift los.
+const FACES = [['400', 'Joy Condensed'], ['700', 'Joy Condensed'], ['italic 700', 'Joy Condensed'], ['400', 'Joy Casual'], ['300', 'Joy Sans'], ['400', 'Joy Sans'], ['500', 'Joy Sans'], ['700', 'Joy Sans'], ['900', 'Joy Sans'], ['italic 900', 'Joy Sans'],
+  ['700', 'Joy Serif'], ['italic 700', 'Joy Serif'], ['400', 'Joy Mono'], ['400', 'Joy Symbols', '\u25b6'], ['400', 'Joy Symbols 2', '\u2665']];
+function dropTextCaches() { advCache.clear(); fitCache.clear(); wrapCache.clear(); }
+function withFonts(start) {
+  if (!document.fonts || !document.fonts.load) { start(); return; }
+  let begun = false; const go = () => { if (!begun) { begun = true; dropTextCaches(); start(); } };
+  // Einzeln geladen und gezählt: Trifft eine Schrift verspätet ein, werden die Textmaße verworfen und das nächste Bild stimmt
+  Promise.all(FACES.map(f => document.fonts.load(f[0] + ' 40px "' + f[1] + '"', f[2] || 'A').then(l => { if (begun) dropTextCaches(); if (!l.length) console.warn('Schrift fehlt: ' + f[1]); }, e => console.warn('Schrift nicht geladen: ' + f[1], e)))).then(go);
+  setTimeout(go, 2000);
+}
+// Android rastert Schrift in ganzen Bildschirmpunkten: Schriftgröße abgerundet, jede Buchstabenbreite gerundet, Unterschneidung dazu
+// (nachgemessen an Android-Paint und am Gerätebild). Der Browser setzt stufenlos. Damit Textbreiten, Umbrüche und Mittigkeit der App
+// entsprechen, wird die Breite genauso gerechnet und über letterSpacing eingestellt.
+const advCache = new Map(), fitCache = new Map(), HAS_LS = 'letterSpacing' in ctx, REF = 1000;
+/** Breite wie in der App (w) und nötiger Buchstabenabstand (ls); setzt ctx.font. */
+function fit(s, size, font) {
+  const key = font + '|' + size + '|' + natU + '|' + s; let o = fitCache.get(key);
+  if (!o) {
+    const big = fontOf(font, REF); let adv = advCache.get(font); if (!adv) advCache.set(font, adv = new Map());
+    ctx.font = big; const chars = Array.from(s), size1 = Math.max(1, Math.floor(Math.fround(natU * Math.fround(size / U)))) / fsDev, k = size1 / REF; let raw = 0, w = 0;
+    for (const c of chars) { let a = adv.get(c); if (a === undefined) adv.set(c, a = ctx.measureText(c).width); raw += a; w += Math.round(a * k * fsDev) / fsDev; }
+    w += (ctx.measureText(s).width - raw) * k;
+    const f = fontOf(font, size1); ctx.font = f; o = { w, f, ls: chars.length && HAS_LS ? (w - ctx.measureText(s).width) / chars.length : 0 };
+    if (fitCache.size > 3000) fitCache.clear(); fitCache.set(key, o);
+  }
+  ctx.font = o.f; return o;
+}
+const snapX = x => rot ? x : (Math.round(offX + x * fs) - offX) / fs, snapY = y => rot ? y : (Math.round(offY + y * fs) - offY) / fs;
+/** Text zeichnen: Ausrichtung 'left' | 'center' | 'right'. */
+function txt(s, x, y, size, color, align, font) {
+  const o = fit(s, size, font); ctx.fillStyle = color; ctx.textAlign = 'left'; if (HAS_LS) ctx.letterSpacing = o.ls + 'px';
+  ctx.fillText(s, snapX(align === 'left' ? x : align === 'right' ? x - o.w : x - o.w / 2), snapY(y)); if (HAS_LS) ctx.letterSpacing = '0px';
+}
+const wrapCache = new Map();
+function wrap(s, maxW, size, font) {
+  const key = s + '|' + Math.trunc(maxW) + '|' + Math.trunc(size) + '|' + font; let out = wrapCache.get(key);
+  if (!out) {
+    out = []; let line = '';
+    for (const word of String(s || '').split(' ')) { const cand = line ? line + ' ' + word : word; if (line && fit(cand, size, font).w > maxW) { out.push(line); line = word; } else line = cand; }
+    if (line) out.push(line); wrapCache.set(key, out);
+  }
   return out;
 }
-function label(s, x, y, font, color, align) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.fillText(s, x, y); }
-function rr(x, y, w, h, r) {
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+function rr(l, t, r, b, rad) {
+  ctx.beginPath(); ctx.moveTo(l + rad, t); ctx.arcTo(r, t, r, b, rad); ctx.arcTo(r, b, l, b, rad); ctx.arcTo(l, b, l, t, rad); ctx.arcTo(l, t, r, t, rad); ctx.closePath();
 }
+function line(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+function dim(a) { ctx.fillStyle = withAlpha('#000000', a); ctx.fillRect(0, 0, host.w, host.h); }
 
-// ---------- Größe und Lage: Menü füllt den Bildschirm, Spielfeld ist eingepasst (notfalls um 90° gedreht) ----------
-let pxPerCss = 1, menuScale = 1, mw = LONG, mh = U;
-let fs = 1, offX = 0, offY = 0, fieldPxW = 0, rot = false;
+// ---------- Größe und Lage: 20:9-Feld eingepasst (Menü immer quer), notfalls um 90° gedreht ----------
+// Menü und Lesetest in voller Bildschirmauflösung (wie die App), Spiele höchstens MAX_PX breit (Tempo)
+let pxCap = 1e5, devQ = 1, pxPerCss = 1, fs = 1, fsDev = 1, natU = U, offX = 0, offY = 0, fieldPxW = 0, fieldPxH = 0, rot = false, barsKey = '';
 function resize() {
   const iw = window.innerWidth, ih = window.innerHeight; if (!(iw > 0 && ih > 0)) return;
-  const r = Math.min(window.devicePixelRatio || 1, MAX_PX / Math.max(iw, ih));
+  const dpr = window.devicePixelRatio || 1, r = Math.min(dpr, pxCap / Math.max(iw, ih));
   const nw = Math.max(1, Math.round(iw * r)), nh = Math.max(1, Math.round(ih * r));
   if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
-  pxPerCss = nw / iw; menuScale = Math.min(nw, nh) / U; mw = nw / menuScale; mh = nh / menuScale;
-  layoutField(); layoutMenu();
+  pxPerCss = nw / iw; devQ = dpr / r; barsKey = ''; layoutField();
 }
 function layoutField() {
   const w = host.w, h = host.h, up = Math.min(cv.width / w, cv.height / h), ro = Math.min(cv.width / h, cv.height / w);
   rot = ro > up * 1.3;                                       // wie im nativen Host: auf fast quadratischen Schirmen aufrecht lassen
-  fs = rot ? ro : up; fieldPxW = (rot ? h : w) * fs;
-  offX = (cv.width - fieldPxW) / 2; offY = (cv.height - (rot ? w : h) * fs) / 2;
+  fs = rot ? ro : up;
+  // Basiseinheit u in Bildschirmpunkten, wie setupSize() in einfacher Genauigkeit: bei glatten Schriftgrößen entscheidet das über das Abrunden
+  { const F = Math.fround, ta = F(20 / 9), a = w < h ? F(1 / ta) : ta, dw = Math.round(cv.width * devQ), dh = Math.round(cv.height * devQ), fh = rot ? Math.min(dw, F(dh / a)) : Math.min(dh, F(dw / a)); natU = w < h ? F(fh * a) : fh; fsDev = natU / U; }
+  fieldPxW = (rot ? h : w) * fs; fieldPxH = (rot ? w : h) * fs;
+  offX = (cv.width - fieldPxW) / 2; offY = (cv.height - fieldPxH) / 2; barsKey = '';
 }
+function setField(portrait) { host.w = portrait ? U : LONG; host.h = portrait ? LONG : U; layoutField(); }
 const fieldX = (sx, sy) => rot ? (sy - offY) / fs : (sx - offX) / fs;
 const fieldY = (sx, sy) => rot ? (offX + fieldPxW - sx) / fs : (sy - offY) / fs;
 function fieldTransform() { if (rot) ctx.setTransform(0, fs, -fs, 0, offX + fieldPxW, offY); else ctx.setTransform(fs, 0, 0, fs, offX, offY); }
+const wideLandscape = () => window.innerWidth > window.innerHeight * 1.4, tallPortrait = () => window.innerHeight > window.innerWidth * 1.4;
 
-// ---------- Texte des laufenden Spiels (einmal je Runde vorbereiten) ----------
-const fonts = { pop: '', score: '', title: '', how: '', start: '', big: '', mid: '', btn: '', small: '', rec: '', over: '' };
-let howLines = [], titleText = '', scoreShown = null, scoreText = '0', bestText = '', pointsText = '';
-function prepareTexts() {
-  const f = game.theme.font, w = host.w;
-  titleText = game.info.title.toUpperCase();
-  fonts.pop = fontOf(f, U * 0.045); fonts.score = fontOf(f, U * 0.085);
-  fonts.title = fitFont(f, U * 0.085, titleText, w * 0.88); fonts.how = fontOf(MONO, U * 0.036);
-  fonts.start = fitFont(f, U * 0.07, 'TIPPEN ZUM STARTEN', w * 0.88);
-  fonts.over = fitFont(f, U * 0.11, 'GAME OVER', w * 0.88); fonts.big = fontOf(f, U * 0.1); fonts.mid = fontOf(f, U * 0.055);
-  fonts.btn = fontOf(f, U * 0.05); fonts.small = fontOf(MONO, U * 0.028); fonts.rec = fitFont(f, U * 0.05, 'NEUER PERSÖNLICHER REKORD!', w * 0.88);
-  howLines = wrap(game.info.howToDe, fonts.how, w * 0.86, 5);
+/** Balken außerhalb des Spielfelds im Stil des Tagesspiels; Punkte nur neu gezeichnet, wenn sich etwas ändert. */
+function drawBars(th) {
+  const key = th.bg + th.accent + offX + '|' + offY + rot; if (key === barsKey) return; barsKey = key;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const W = cv.width, H = cv.height, x0 = offX, y0 = offY, x1 = offX + fieldPxW, y1 = offY + fieldPxH; if (x0 < 1 && y0 < 1) return;
+  ctx.fillStyle = lerpColor(th.bg, '#000000', 0.6);
+  if (x0 >= 1) { ctx.fillRect(0, 0, x0, H); ctx.fillRect(x1, 0, W - x1, H); }
+  if (y0 >= 1) { ctx.fillRect(x0, 0, x1 - x0, y0); ctx.fillRect(x0, y1, x1 - x0, H - y1); }
+  const unit = Math.min(W, H), step = unit * 0.045; ctx.fillStyle = withAlpha(th.accent, 40); ctx.beginPath();
+  for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) if (!(x > x0 && x < x1 && y > y0 && y < y1)) { ctx.moveTo(x + unit * 0.0025, y); ctx.arc(x, y, unit * 0.0025, 0, 6.2832); }
+  ctx.fill();
 }
-
-// ---------- Spieleliste ----------
-function readBest(key) { try { return +(localStorage.getItem('best_' + key) || 0) || 0; } catch (e) { return 0; } }
-function loadList() {
-  menuMsg = 'Lade Spieleliste …';
-  fetch('manifest.json?t=' + Date.now()).then(r => r.json()).then(m => {
-    version = m.version || ''; list = m.games || []; menuMsg = ''; for (const g of list) best[g.key] = readBest(g.key);
-    layoutMenu();
-  }).catch(() => { list = []; menuMsg = 'Spieleliste nicht erreichbar – Internet prüfen und hier tippen'; });
+/** Randlinien des Felds: jedes Bild über dem Feld. */
+function drawBarLines(th) {
+  if (offX < 1 && offY < 1) return; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const x0 = offX, y0 = offY, x1 = offX + fieldPxW, y1 = offY + fieldPxH; ctx.strokeStyle = th.accent; ctx.lineWidth = Math.min(cv.width, cv.height) * 0.004; ctx.lineCap = 'butt';
+  if (x0 >= 1) { line(x0, y0, x0, y1); line(x1, y0, x1, y1); }
+  if (y0 >= 1) { line(x0, y0, x1, y0); line(x0, y1, x1, y1); }
 }
 
-// ---------- Menü ----------
-let cards = [], cardW = 0, cardH = 176, gridTop = 128, gridBottom = 660, scroll = 0, scrollMax = 0, scrollVel = 0, menuPad = 40, titleY = 82;
-const GAP = 20, F_CARD = 'bold 20px sans-serif', F_BEST = 'bold 22px monospace', F_STATUS = 'bold 21px monospace', F_VER = 'bold 18px monospace';
-let F_LOGO = '';
-function layoutMenu() {
-  const tall = mh > mw * 1.2; titleY = tall ? 132 : 82; gridTop = titleY + 42; gridBottom = mh - 52;
-  const cols = Math.max(1, Math.round((mw - 2 * menuPad) / 500)); cardW = (mw - 2 * menuPad - (cols - 1) * GAP) / cols;
-  F_LOGO = fitFont('900 sans-serif', 60, 'JOYPLOSION ARCADE', mw - 2 * menuPad);
-  cards = list.map((g, i) => {
-    const f = fitFont(g.font || MONO, 31, g.title, cardW - 44);
-    return { g, x: menuPad + (i % cols) * (cardW + GAP), y: Math.floor(i / cols) * (cardH + GAP), font: f, lines: wrap(g.howToDe, F_CARD, cardW - 44, 3), best: 'Bestwert ' + (best[g.key] || 0), accent: g.accent || '#00f0ff' };
-  });
-  scrollMax = Math.max(0, Math.ceil(cards.length / cols) * (cardH + GAP) - GAP + 24 - (gridBottom - gridTop));
-  scroll = Math.min(scrollMax, Math.max(0, scroll));
-}
-let fps = 60, fpsT = 0, verText = '';
-function drawMenu(dt) {
-  if (!menuPtr.on && Math.abs(scrollVel) > 1) { scroll += scrollVel * dt; if (scroll < 0) { scroll = 0; scrollVel = 0; } else if (scroll > scrollMax) { scroll = scrollMax; scrollVel = 0; } scrollVel *= Math.exp(-dt * 4); }
-  ctx.setTransform(menuScale, 0, 0, menuScale, 0, 0);
-  ctx.fillStyle = '#12001f'; ctx.fillRect(0, 0, mw, mh);
-  // dezente Diagonalstreifen
-  ctx.strokeStyle = 'rgba(255,43,214,0.07)'; ctx.lineWidth = 22; ctx.beginPath();
-  for (let x = -mh + (clock * 21.6) % 86.4; x < mw; x += 86.4) { ctx.moveTo(x, mh); ctx.lineTo(x + mh, 0); }
-  ctx.stroke();
-  // Karten
-  ctx.save(); ctx.beginPath(); ctx.rect(0, gridTop, mw, gridBottom - gridTop); ctx.clip();
-  for (let i = 0; i < cards.length; i++) {
-    const c = cards[i], y = gridTop + 8 + c.y - scroll; if (y > gridBottom || y + cardH < gridTop) continue;
-    const hot = menuPtr.on && !menuPtr.moved && menuPtr.card === i;
-    rr(c.x, y, cardW, cardH, 14); ctx.fillStyle = hot ? '#43106b' : '#210738'; ctx.fill();
-    ctx.lineWidth = hot ? 5 : 3; ctx.strokeStyle = c.accent; ctx.stroke();
-    label(c.g.title, c.x + 22, y + 42, c.font, c.accent, 'left');
-    ctx.font = F_CARD; ctx.fillStyle = '#e6dcf5';
-    for (let k = 0; k < c.lines.length; k++) ctx.fillText(c.lines[k], c.x + 22, y + 74 + k * 25);
-    label(c.best, c.x + 22, y + 160, F_BEST, '#f9f002', 'left');
-    if (c.g.portrait) label('hochkant', c.x + cardW - 22, y + 160, F_VER, '#a996c4', 'right');
-  }
-  ctx.restore();
-  if (scrollMax > 0) { const vis = gridBottom - gridTop, bh = vis * vis / (vis + scrollMax); ctx.fillStyle = 'rgba(0,240,255,0.55)'; ctx.fillRect(mw - 16, gridTop + (vis - bh) * scroll / scrollMax, 6, bh); }
-  // Kopf: Neon-Schriftzug ohne Unschärfefilter
-  ctx.font = F_LOGO; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(255,43,214,0.16)'; ctx.lineWidth = 20; ctx.strokeText('JOYPLOSION ARCADE', mw / 2, titleY);
-  ctx.strokeStyle = 'rgba(255,43,214,0.30)'; ctx.lineWidth = 9; ctx.strokeText('JOYPLOSION ARCADE', mw / 2, titleY);
-  ctx.fillStyle = '#00f0ff'; ctx.fillText('JOYPLOSION ARCADE', mw / 2 + 3, titleY + 3);
-  ctx.fillStyle = '#ff5be0'; ctx.fillText('JOYPLOSION ARCADE', mw / 2, titleY);
-  // Fußzeile
-  label(verText, mw - menuPad, mh - 17, F_VER, '#a996c4', 'right');
-  if (menuMsg) {
-    ctx.font = F_STATUS; const w = Math.min(mw - 40, ctx.measureText(menuMsg).width + 60);
-    rr((mw - w) / 2, mh - 132, w, 60, 14); ctx.fillStyle = '#000'; ctx.fill(); ctx.strokeStyle = '#f9f002'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#f9f002'; ctx.textAlign = 'center'; ctx.fillText(menuMsg, mw / 2, mh - 94, w - 24);
-  } else if (scoreMsg) { ctx.font = F_VER; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.fillText(scoreMsg, menuPad, mh - 17, mw * 0.58); }
-}
-const menuPtr = { on: false, id: 0, x0: 0, y0: 0, y: 0, t: 0, moved: false, card: -1 };
-function cardAt(x, y) {
-  if (y < gridTop || y > gridBottom) return -1; const cy = y - gridTop - 8 + scroll;
-  for (let i = 0; i < cards.length; i++) { const c = cards[i]; if (x >= c.x && x <= c.x + cardW && cy >= c.y && cy <= c.y + cardH) return i; }
-  return -1;
-}
-function menuDown(id, x, y) { if (menuPtr.on) return; menuPtr.on = true; menuPtr.id = id; menuPtr.x0 = x; menuPtr.y0 = menuPtr.y = y; menuPtr.t = performance.now(); menuPtr.moved = Math.abs(scrollVel) > 60; menuPtr.card = cardAt(x, y); scrollVel = 0; }
-function menuMove(id, x, y) {
-  if (!menuPtr.on || menuPtr.id !== id) return;
-  if (!menuPtr.moved && Math.hypot(x - menuPtr.x0, y - menuPtr.y0) > 14) { menuPtr.moved = true; menuPtr.y = y; menuPtr.t = performance.now(); }
-  if (!menuPtr.moved) return;
-  const now = performance.now(), d = menuPtr.y - y, dt = Math.max(0.004, (now - menuPtr.t) / 1000);
-  scroll = Math.min(scrollMax, Math.max(0, scroll + d)); scrollVel += (Math.max(-6000, Math.min(6000, d / dt)) - scrollVel) * 0.5; menuPtr.y = y; menuPtr.t = now;
-}
-function menuUp(id, cancelled) {
-  if (!menuPtr.on || menuPtr.id !== id) return; menuPtr.on = false;
-  if (menuPtr.moved) { if (performance.now() - menuPtr.t > 80) scrollVel = 0; return; }
-  if (cancelled) return;
-  if (!list.length && menuMsg.indexOf('Lade') !== 0) { loadList(); return; }
-  if (menuPtr.card >= 0 && cards[menuPtr.card]) { audio('sfx', SFX_TAP); startGame(cards[menuPtr.card].g); }
-}
-
-// ---------- Online-Pflicht und Highscores (Endpunkte der Hülle) ----------
-let playerName = '', nameAsked = false;
-try { playerName = localStorage.getItem('name') || ''; } catch (e) {}
-const LATER = 'Highscore wird bei nächster Verbindung übertragen';
-function online() {
-  if (!IN_SHELL) return Promise.resolve(true);
-  return fetch('/__online?t=' + Date.now()).then(r => r.json())
-    .then(j => { if (j.online && !j.pending && scoreMsg === LATER) scoreMsg = 'Highscore übertragen'; return !!j.online; }).catch(() => false);
-}
-function sendScore(e, value) {
-  if (!IN_SHELL || !(value > 0)) return;
-  if (!playerName && !nameAsked) {
-    nameAsked = true;
-    try { playerName = (prompt('Dein Name für die Rangliste?') || '').trim().slice(0, 12); if (playerName) localStorage.setItem('name', playerName); } catch (x) {}
-  }
-  scoreMsg = 'Highscore wird übertragen …';
-  fetch('/__score?game=' + encodeURIComponent(e.key) + '&sid=' + e.id + '&score=' + value + '&name=' + encodeURIComponent(playerName) + '&t=' + Date.now())
-    .then(r => r.json()).then(j => { scoreMsg = !j.pending ? 'Highscore übertragen' : playerName ? LATER : 'Ohne Namen wird kein Highscore übertragen'; })
-    .catch(() => { scoreMsg = LATER; });
-}
-
-// ---------- Spielablauf ----------
-const loading = {};
+// ---------------------------------------------------------------------------------------------
+// Laden: Manifest, Spiele, Vorschaubilder
+// ---------------------------------------------------------------------------------------------
+const loading = {}, thumbs = [];
+const DEFAULT_THEME = { bg: '#12001f', panel: 'rgba(33,7,56,0.9)', text: '#ffffff', accent: '#ff5be0', accent2: '#00f0ff', font: MONO };
+const themeOf = i => byId[i] && byId[i].theme || DEFAULT_THEME;
+const titleOf = i => byId[i] ? byId[i].title : '–';
+const howOf = i => byId[i] ? (cfg.lang === 'en' ? byId[i].howToEn : byId[i].howToDe) : '';
 function loadScript(file) {
   if (loading[file]) return loading[file];
   return loading[file] = new Promise((ok, err) => {
@@ -280,88 +570,288 @@ function loadScript(file) {
     s.onerror = () => { delete loading[file]; s.remove && s.remove(); err(new Error(file)); }; document.head.appendChild(s);
   });
 }
-function startGame(e) {
-  if (checking) return; checking = true; menuMsg = 'Prüfe Verbindung …';
-  online().then(ok => {
-    if (!ok) { menuMsg = 'Kein Internet – ein Spiel kann nur mit Verbindung gestartet werden'; return; }
-    if (!games[e.key]) menuMsg = 'Lade ' + e.title + ' …';
-    return (games[e.key] ? Promise.resolve() : loadScript(e.file)).then(() => {
-      if (!games[e.key]) { delete loading[e.file]; menuMsg = e.title + ' ist fehlerhaft und startet nicht'; return; }
-      menuMsg = ''; entry = e; openRound(games[e.key]);
-    }, () => { menuMsg = e.title + ' ist nicht ladbar – Internet prüfen'; });
-  }).catch(x => { console.error(x); menuMsg = 'Spiel startet nicht'; }).then(() => { checking = false; });
+function loadGame(e) {
+  if (games[e.key]) return Promise.resolve(games[e.key]);
+  return loadScript(e.file).then(() => { if (!games[e.key]) { delete loading[e.file]; throw new Error(e.title + ' ist fehlerhaft'); } return games[e.key]; });
 }
-function resetRound() { score = 0; roundTime = 0; curIntensity = 0; crashMsg = ''; beatNow = 0; beatSeen = -1; beatStall = 0; fxReset(); game.host = host; game.reset(); }
-/** Runde aufbauen und auf den ersten Tipp warten. */
-function openRound(g) {
-  game = g; host.w = g.portrait ? U : LONG; host.h = g.portrait ? LONG : U; layoutField(); prepareTexts(); scoreMsg = ''; menuPtr.on = false; scrollVel = 0;
+let thumbNext = 0;
+/** Vorschaubilder nacheinander laden (eins je Bild wie in der App); das Tagesspiel zuerst. */
+function loadThumb(i) {
+  const e = byId[i]; if (thumbs[i] || !e || !e.thumb || typeof Image === 'undefined') return;
+  const im = new Image(); thumbs[i] = { im, ok: false }; im.onload = () => { thumbs[i].ok = true; }; im.src = e.thumb;
+}
+function boot() {
+  bootMsg = 'Version wird geprüft …'; outdated = false; bridge = IN_SHELL ? shellCall : LocalBridge();
+  call('hello').then(h => { if (!(h.bridge >= BRIDGE_MIN)) throw new Error('Brücke zu alt'); cfg = h; kv = Object.assign({}, h.kv); return true; })
+    .catch(e => { outdated = true; return false; })
+    .then(ok => ok && fetch('manifest.json?t=' + Date.now()).then(r => r.json()).then(m => {
+      manifest = m; version = m.version || ''; for (const g of m.games || []) if (g.id >= 0 && g.id < GAMES) { g.theme = nativeTheme(g.key, g.theme || DEFAULT_THEME); byId[g.id] = g; }
+      if (!byId.some(Boolean)) throw new Error('leer');
+      for (const f of m.files || []) if (f === 'special.js') loadScript(f).catch(() => {}).then(() => { if (state === MENU && playing !== 'special') setMenuSong(); }); else if (/^cheer.*\.wav$/.test(f)) CHEER.load(f);
+      state = MENU; loadThumb(todayIndex()); setMenuSong(); if (IN_SHELL) audio('unlock');
+      loadScores('refresh').then(() => { if (IN_SHELL && !board.name) call('name.ask').catch(() => {}); });
+    }).catch(() => { bootMsg = 'Keine Verbindung – ohne Versionsprüfung kein Spiel. Tippen für neuen Versuch'; }));
+}
+
+/** Online-Prüfung (Hülle holt dabei neue Spielversionen und reicht Bestwerte nach). Ergebnis: 'ok' | 'offline' | 'reload'. */
+let lastCheck = 0;
+function online() {
+  return call('online').then(j => {
+    if (!j.online) return 'offline'; lastCheck = Date.now();
+    if (j.rev && cfg.rev && j.rev !== cfg.rev) {
+      let seen = ''; try { seen = sessionStorage.getItem('rev'); sessionStorage.setItem('rev', j.rev); } catch (e) {}
+      if (seen !== j.rev) { location.reload(); return 'reload'; }
+    }
+    return 'ok';
+  }).catch(() => 'offline');
+}
+/** Im Menü höchstens alle 10 Minuten nach einer neuen Fassung sehen (wie der Updater der App). */
+function quietCheck() { if (IN_SHELL && state === MENU && !busy && Date.now() - lastCheck > 600000) { lastCheck = Date.now(); online(); } }
+
+// ---------------------------------------------------------------------------------------------
+// Menü: Aufteilung und Bedienung (Maße aus GameView.kt)
+// ---------------------------------------------------------------------------------------------
+const W = LONG, H = U, CARD_L = W * 0.02, CARD_R = W * 0.33, TABS_T = H * 0.15, COLS = 5;
+let scroll = 0, scrollMax = 0, scrollVel = 0, centerOwn = true, denyFlash = 0, waitFlash = 0;
+let msg = '', msgTitle = '', msgBusy = false, msgAge = 0, retry = null, busy = false;
+/** Meldung zeigen; busy = läuft noch (erscheint erst nach 0,35 s, damit ein schneller Start nicht flackert), again = Tippen versucht es erneut. */
+function say(text, title, isBusy, again) { if (!(msg && msgBusy && isBusy)) msgAge = 0; msg = text; msgTitle = title || 'HINWEIS'; msgBusy = !!isBusy; retry = again || null; }
+const fullGrid = () => tab === T_GAMES;
+const panelL = () => fullGrid() ? W * 0.015 : W * 0.35, panelR = () => fullGrid() ? W * 0.985 : W * 0.82;
+const panelT = () => fullGrid() ? H * 0.03 : H * 0.24, panelB = () => fullGrid() ? H * 0.98 : H * 0.97;
+const hit = (b, x, y) => x >= b[0] && x < b[2] && y >= b[1] && y < b[3];           // Kasten [links, oben, rechts, unten]
+const closeBtn = () => [panelR() - U * 0.10, panelT() + U * 0.004, panelR() - U * 0.012, panelT() + U * 0.056];
+const START_BTN = [CARD_L + U * 0.02, H * 0.70, CARD_R - U * 0.02, H * 0.84];
+const nameBtn = () => [CARD_L, H * 0.87, cfg.test ? W * 0.17 : CARD_R, H * 0.97];
+const TEST_BTN = [W * 0.18, H * 0.87, CARD_R, H * 0.97];
+const CANCEL_BTN = [W * 0.05, H * 0.84, W * 0.27, H * 0.95], SKIP_BTN = [W * 0.70, H * 0.755, W * 0.94, H * 0.845];
+const inPanel = (x, y) => x >= panelL() && x <= panelR() && y >= panelT() && y <= panelB();
+const cellW = () => (panelR() - panelL() - U * 0.04) / COLS, cellH = () => cellW() * 9 / 20 + U * 0.045, gridTop = () => panelT() + U * 0.06;
+function gridHit(x, y) {
+  const cx = Math.trunc((x - panelL() - U * 0.02) / cellW()), cy = Math.trunc((y - gridTop() + scroll) / cellH());
+  if (cx < 0 || cx >= COLS || y < gridTop()) return -1;
+  const i = cy * COLS + cx; return i >= 0 && i < GAMES && byId[i] ? i : -1;
+}
+function openTab(t) { tab = t; scroll = 0; scrollVel = 0; }
+
+function menuTap(x, y) {
+  if (busy) return;
+  if (msg) { const f = retry; msg = ''; retry = null; if (f) f(); return; }
+  if (fullGrid()) {                                          // Vollbild-Übersicht: nur Schließen und Spielauswahl
+    if (hit(closeBtn(), x, y)) { openTab(T_TODAY); pickTest = false; sfxUi(); return; }
+    const g = gridHit(x, y);
+    if (g >= 0) { if (pickTest) tryTest(g); else { boardGame = g; openTab(T_BOARD); } sfxUi(); }
+    return;
+  }
+  if (y >= TABS_T && y <= panelT() - U * 0.01 && x >= panelL() && x <= panelR()) {
+    const i = Math.min(2, Math.max(0, Math.trunc((x - panelL()) / ((panelR() - panelL()) / 3))));
+    openTab([T_TODAY, T_MEDALS, T_GAMES][i]); pickTest = false; sfxUi(); return;
+  }
+  if (hit(START_BTN, x, y)) { tryStart(todayIndex()); return; }
+  if (hit(nameBtn(), x, y)) { call('name.ask').catch(() => {}); return; }
+  if (cfg.test && hit(TEST_BTN, x, y)) { openTab(T_GAMES); pickTest = true; sfxUi(); return; }
+  if (inPanel(x, y) && tab === T_BOARD && y < panelT() + U * 0.08) {
+    if (x < panelL() + (panelR() - panelL()) * 0.3) { openTab(T_GAMES); sfxUi(); }
+    else if (cfg.test && x > panelR() - (panelR() - panelL()) * 0.3) tryTest(boardGame);
+  }
+}
+const ptr = { on: false, id: 0, x0: 0, y0: 0, y: 0, drag: false };
+function menuDown(id, x, y) { if (ptr.on) return; ptr.on = true; ptr.id = id; ptr.drag = false; ptr.x0 = x; ptr.y0 = ptr.y = y; scrollVel = 0; }
+function menuMove(id, x, y) {
+  if (!ptr.on || ptr.id !== id) return;
+  if (!ptr.drag && Math.abs(y - ptr.y0) > U * 0.02 && inPanel(ptr.x0, ptr.y0)) ptr.drag = true;
+  if (ptr.drag) { const dy = y - ptr.y; scroll = Math.min(scrollMax, Math.max(0, scroll - dy)); scrollVel = -dy * 60; }
+  ptr.y = y;
+}
+function menuUp(id, cancelled) { if (!ptr.on || ptr.id !== id) return; ptr.on = false; if (!ptr.drag && !cancelled) menuTap(ptr.x0, ptr.y0); }
+
+// ---------------------------------------------------------------------------------------------
+// Spielstart, Vorlesetest, Runde
+// ---------------------------------------------------------------------------------------------
+/** Gemeinsamer Weg vor jedem Start: Verbindung prüfen (dabei neue Fassungen holen), Spiel laden. */
+function prepareStart(g, then) {
+  const e = byId[g], again = () => prepareStart(g, then); if (busy) return; if (!e) { say('Dieses Spiel fehlt in der Spieleliste – tippen'); return; }
+  busy = true; say('Version wird geprüft …', 'VERSIONSPRÜFUNG', true);
+  online().then(r => {
+    if (r === 'reload') { say('Neue Version wird geladen …', 'UPDATE', true); return; }
+    if (r !== 'ok') { say('Keine Verbindung – ohne Versionsprüfung kein Spiel. Tippen für neuen Versuch', 'VERSIONSPRÜFUNG', false, again); return; }
+    return loadGame(e).then(() => { msg = ''; if (state === MENU) return then(); }, () => say(e.title + ' ist nicht ladbar – tippen für neuen Versuch', 'UPDATE', false, again));
+  }).catch(x => { console.error(x); say('Spiel startet nicht – tippen'); }).then(() => { busy = false; });
+}
+function tryStart(g) {
+  if (triesLeft() <= 0) { denyFlash = 1.5; audio('sfx', SFX_DENY); return; }
+  if (waitLeftMs() > 0) { waitFlash = 1; audio('sfx', SFX_DENY); return; }
+  prepareStart(g, () => {
+    if (g !== todayIndex() || triesLeft() <= 0 || waitLeftMs() > 0) return;      // Tageswechsel während der Prüfung
+    if (needsReading()) startReading(g); else return consumeTry().then(ok => { if (ok) startRound(g, false); else say('Versuch konnte nicht gespeichert werden – tippen'); });
+  });
+}
+function tryTest(g) { prepareStart(g, () => startRound(g, true)); }
+
+const reader = { sid: 0, cur: 0, level: 0, listening: false, heard: '', error: '', done: false, mic: true, words: [], starts: [], early: null };
+let readGame = 0, readTok = 0, lastWordIdx = 0, readDoneT = -1;
+function startReading(g) {
+  readGame = g; state = READING; readDoneT = -1; lastWordIdx = 0; const tok = ++readTok; ptr.on = false;
+  Object.assign(reader, { cur: 0, level: 0, listening: false, heard: '', error: '', done: false, mic: true, words: [], starts: [], early: null });
+  loadThumb(g);
+  pickSentences(g).then(s => { if (tok !== readTok || state !== READING) return; return call('read.start', { s }).then(j => {
+    if (tok !== readTok || state !== READING) { call('read.stop').catch(() => {}); return; }
+    reader.words = j.words; reader.starts = j.starts; reader.sid = j.sid; if (j.mic === false) reader.mic = false;
+    if (reader.early && reader.early.sid === j.sid) Object.assign(reader, reader.early);
+  }); }).catch(e => { console.error(e); if (tok === readTok) reader.error = 'Vorlesetest konnte nicht starten'; });
+}
+function loadSentences(lang, key) {
+  return fetch('sentences/' + lang + '/' + key + '.txt?t=' + Date.now()).then(r => r.ok === false ? '' : r.text()).then(t => t.split(/\r?\n/).map(s => s.replace(/^\uFEFF/, '').trim()).filter(Boolean)).catch(() => []);
+}
+/** Sätze des Spiels der Reihe nach (Zähler je Spiel dauerhaft); fehlen sie, die eines anderen Spiels. */
+async function pickSentences(g) {
+  const lang = cfg.lang || 'de', have = manifest.sentences && manifest.sentences[lang], key = byId[g].key; let l = [];
+  for (let i = 0; i < GAMES && !l.length; i++) { const e = byId[(g + i) % GAMES]; if (e && (!have || have.indexOf(e.key) >= 0)) l = await loadSentences(lang, e.key); }
+  if (!l.length) return [lang === 'en' ? 'Let us play a game together today.' : 'Heute spielen wir zusammen ein Spiel.'];
+  const pk = 'sent_' + lang + '_' + key, start = kvInt(pk), n = Math.max(1, sentencesNow());
+  kvPut({ [pk]: start + n });
+  return Array.from({ length: n }, (_, i) => l[(start + i) % l.length].slice(0, 300));
+}
+function cancelReading() { readTok++; call('read.stop').catch(() => {}); state = MENU; }
+function readingTap(x, y) {
+  if (hit(CANCEL_BTN, x, y)) { cancelReading(); sfxUi(); return; }
+  if (!IN_SHELL && reader.words.length && !reader.done) bridge.skipWords(hit(SKIP_BTN, x, y) ? 1e4 : 1);
+}
+function updateReading(dt) {
+  if (reader.cur > lastWordIdx) { audio('sfx', SFX_WORD); lastWordIdx = reader.cur; }
+  if (reader.done && reader.words.length && readDoneT < 0) { readDoneT = 0; audio('sfx', SFX_OK); }
+  if (readDoneT >= 0) {
+    readDoneT += dt;
+    if (readDoneT > 1.3) {
+      readDoneT = -1; reader.done = false; const tok = ++readTok; call('read.stop').catch(() => {});
+      consumeTry().then(ok => { if (state !== READING || tok !== readTok) return; if (ok) startRound(readGame, false); else { toMenu(); say('Versuch konnte nicht gespeichert werden – tippen'); } });
+    }
+  }
+}
+
+let pending = null, rotateT = 0;
+function startRound(g, test) {
+  const inst = games[byId[g].key];
+  // Hochkant-Spiel auf einem quer gehaltenen Handy (oder umgekehrt): Hülle dreht den Bildschirm; klappt das nicht, wird das Feld gedreht
+  if (IN_SHELL && (inst.portrait ? wideLandscape() : tallPortrait())) {
+    pending = { inst, g, test }; rotateT = 0; state = ROTATE; call('orient', { p: !!inst.portrait }).catch(() => {}); return;
+  }
+  beginRound(inst, g, test);
+}
+function updateRotate(dt) {
+  rotateT += dt;
+  if (pending) {
+    const p = pending, turned = p.inst.portrait ? !wideLandscape() : !tallPortrait();
+    if ((turned && rotateT > 0.25) || rotateT > 1.5) { pending = null; beginRound(p.inst, p.g, p.test); }
+  } else if (!tallPortrait() || rotateT > 1.5) state = MENU;
+}
+function resetRound() { score = 0; roundTime = 0; curIntensity = 0; crashMsg = ''; beatNow = 0; beatSeen = -1; beatStall = 0; fxReset(); tempo = tempoOf(game.info.key); roundSong = songAt(game, tempo); game.host = host; game.reset(); }
+/** Runde aufbauen und auf den ersten Tipp warten; die Menümusik läuft gedämpft weiter. */
+function beginRound(inst, g, test) {
+  game = inst; gameTheme = nativeTheme(inst.info.key, inst.theme); gameIdx = g; testRun = test; setField(!!inst.portrait); ptr.on = false; scrollVel = 0;
   state = READY; try { resetRound(); } catch (x) { crash(x); }
 }
 /** Der erste Tipp startet wirklich: Spiel frisch aufsetzen, Musik von vorn. */
 function reallyStart() {
   try { resetRound(); } catch (x) { crash(x); return; }
-  state = PLAY; audio('resume'); audio('play', game.song, getIntensity); audio('sfx', SFX_START);
+  state = PLAY; playMusic(game, getIntensity, () => score, 1, roundSong); audio('sfx', SFX_START);
 }
 function endRound() {
-  state = OVER; overT = 0; releaseAll(false); audio('stop');
-  score = Number.isFinite(score) ? Math.trunc(score) : 0; pointsText = 'Punkte: ' + score;
-  newRecord = score > (best[entry.key] || 0);
-  if (newRecord) { best[entry.key] = score; try { localStorage.setItem('best_' + entry.key, String(score)); } catch (x) {} }
-  bestText = 'Dein Bestwert: ' + (best[entry.key] || 0);
-  audio('sfx', newRecord ? SFX_RECORD : SFX_OVER);
-  const e = entry, s = score; setTimeout(() => sendScore(e, s), 500);       // erst das Bild zeigen, dann ggf. nach dem Namen fragen
+  state = OVER; overT = 0; releaseAll(false); newLocal = newGlobal = false;
+  score = Number.isFinite(score) ? Math.min(999999999, Math.trunc(score)) : 0;
+  if (testRun) { audio('sfx', SFX_OVER); return; }
+  waitLeftMs();                                              // fällige Pause beginnt mit dem Ende der Runde
+  const g = gameIdx;
+  newGlobal = !!listOf(g) && score > 0 && score > topScore(g); newLocal = score > bests[g];
+  if (newGlobal || newLocal) CHEER.play(newGlobal); else audio('sfx', SFX_OVER);
+  if (newLocal) bests[g] = score;
+  if (bests[g] > 0) { board.loading = !!board.name && IN_SHELL; call('submit', { id: g, score: bests[g] }).then(applyScores, e => console.error(e)); }
 }
 function crash(x) { console.error(x); crashMsg = 'Fehler im Spiel: ' + (x && x.message || x); if (state !== OVER) endRound(); }
-function pause() { if (state !== PLAY) return; releaseAll(true); if (state !== PLAY) return; state = PAUSED; audio('pause'); }
-function unpause() { if (state !== PAUSED) return; state = PLAY; beatStall = 0; audio('resume'); }
-function toMenu() { releaseAll(false); audio('stop'); audio('resume'); state = MENU; game = null; menuPtr.on = false; layoutMenu(); }
-function again() {
-  if (checking) return; checking = true; scoreMsg = 'Prüfe Verbindung …'; const g = game;
-  online().then(ok => { checking = false; if (state !== OVER || game !== g) return; if (!ok) { scoreMsg = 'Kein Internet – das nächste Spiel geht erst wieder mit Verbindung'; return; } openRound(g); });
+function pause() { if (state !== PLAY) return; releaseAll(true); if (state !== PLAY) return; state = PAUSED; pauseMusic(true); }
+function unpause() { if (state !== PAUSED) return; state = PLAY; beatStall = 0; pauseMusic(false); }
+function toMenu() {
+  releaseAll(false); const wasPortrait = !!(game && game.portrait); game = null; ptr.on = false; readTok++; setField(false); state = MENU;
+  if (IN_SHELL && (wasPortrait || tallPortrait())) { call('orient', { p: false }).catch(() => {}); if (tallPortrait()) { pending = null; rotateT = 0; state = ROTATE; } }
+  openTab(testRun ? T_BOARD : T_TODAY); if (testRun) boardGame = gameIdx;
+  centerOwn = true; pauseMusic(false); stopMusic(); setMenuSong(); loadScores('refresh'); quietCheck();
 }
-/** Zurück-Taste (von der Hülle aufgerufen): true = hier erledigt, false = App schließen. */
-window.onBack = function () { if (state === MENU) return false; if (state === PLAY) pause(); else toMenu(); return true; };
+/**
+ * Zurück-Taste (von der Hülle aufgerufen): schließt Übersicht und Einzelrangliste, bricht den Lesetest ab, beendet einen Testlauf.
+ * In einer gewerteten Runde hält sie das Spiel an; in der Pause beendet sie die Runde (Punkte zählen). false = App schließen.
+ */
+window.onBack = function () {
+  if (state === MENU) {
+    if (msg && !busy) { msg = ''; retry = null; return true; }
+    if (tab === T_GAMES) { openTab(T_TODAY); pickTest = false; sfxUi(); return true; }
+    if (tab === T_BOARD) { openTab(T_GAMES); sfxUi(); return true; }
+    return false;
+  }
+  if (state === READING) { cancelReading(); sfxUi(); return true; }
+  if (testRun && (state === READY || state === PLAY || state === PAUSED || state === OVER)) { toMenu(); openTab(T_GAMES); pickTest = true; return true; }
+  if (state === PLAY) pause(); else if (state === PAUSED) { pauseMusic(false); endRound(); } else if (state === OVER) toMenu();
+  return state !== BOOT;
+};
 
 window.Arcade = {
   register(g) { games[g.info.key] = g; },
-  debug() { return { state: ['MENU', 'READY', 'PLAY', 'PAUSED', 'OVER'][state], key: game ? game.info.key : null, score, time: roundTime, rot, menuMsg, scoreMsg, crashMsg, scroll, scrollMax }; }
+  fonts: () => FACES.map(f => f[1] + ' ' + f[0] + ': ' + !!(document.fonts && document.fonts.check(f[0] + ' 40px "' + f[1] + '"', f[2] || 'A'))),
+  debug() { return { state: STATE_NAMES[state], tab: ['TODAY', 'MEDALS', 'GAMES', 'BOARD'][tab], pickTest, testRun, key: game ? game.info.key : null, score, time: roundTime, tempo, songBpm: roundSong ? roundSong.bpm : 0, beat: beatNow, rot, msg, bootMsg, crashMsg, scroll, scrollMax,
+    today: todayIndex(), tries: triesUsed(), max: maxTries(), sentences: sentencesNow(), wait: waitNeeded(triesUsed()) ? waitLeftMs() : 0, newLocal, newGlobal, bests: bests.slice(), music: playing, vol: musicVol }; },
+  cheer: g => CHEER.render(g)
 };
 
-// ---------- Eingabe: Mehrfinger; Browser-Kennungen werden auf die kleinste freie Nummer 0–9 abgebildet ----------
+// ---------------------------------------------------------------------------------------------
+// Eingabe: Mehrfinger; Browser-Kennungen werden auf die kleinste freie Nummer 0–9 abgebildet
+// ---------------------------------------------------------------------------------------------
 const SLOTS = 10, ptrId = new Array(SLOTS).fill(null), ptrX = new Float32Array(SLOTS), ptrY = new Float32Array(SLOTS);
 function slotOf(id) { for (let i = 0; i < SLOTS; i++) if (ptrId[i] === id) return i; return -1; }
 function send(kind, slot, x, y) {
   try { if (kind === 0) { if (game.touchDown) game.touchDown(slot, x, y); } else if (kind === 1) { if (game.touchMove) game.touchMove(slot, x, y); } else if (game.touchUp) game.touchUp(slot, x, y); } catch (x2) { crash(x2); }
 }
 function releaseAll(tell) { for (let i = 0; i < SLOTS; i++) if (ptrId[i] !== null) { ptrId[i] = null; if (tell && state === PLAY) send(2, i, ptrX[i], ptrY[i]); } }
-const inBox = (b, x, y) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
-const BTN_W = 290, BTN_H = 104, btnL = [0, 0, BTN_W, BTN_H], btnR = [0, 0, BTN_W, BTN_H];
-function placeButtons(y) { btnL[0] = host.w / 2 - BTN_W - 18; btnR[0] = host.w / 2 + 18; btnL[1] = btnR[1] = y; }
+// Handflächenschicht: CSS-Pixel gegen den Bildschirmrand, 1 CSS-px = 25,4/160 mm; width/height <= 1 heißt „nicht gemeldet“
+const palm = PalmGuard(), PX_PER_MM = 160 / 25.4;
+const contactMm = v => v > 1 ? v / PX_PER_MM : 0;
+const majorMm = e => contactMm(Math.max(e.width || 0, e.height || 0)), minorMm = e => contactMm(Math.min(e.width || 0, e.height || 0));
+/** Nachträglich erkannte Handfläche: sofort loslassen (letzte Position), im Menü ohne Tipp. */
+function dropPointer(p) {
+  if (state === MENU) { menuUp(p.id, true); return; }
+  const s = slotOf(p.id); if (s < 0) return; ptrId[s] = null; if (state === PLAY) send(2, s, ptrX[s], ptrY[s]);
+}
 cv.addEventListener('pointerdown', e => {
-  e.preventDefault(); if (e.button > 0) return; audio('unlock');
+  e.preventDefault(); if (e.button > 0) return; if (state !== PAUSED) audio('unlock');
+  const dropped = [];
+  palm.screen(window.innerWidth, window.innerHeight, PX_PER_MM);
+  const p = palm.down(e.pointerId, e.clientX, e.clientY, majorMm(e), minorMm(e), false, performance.now() / 1000, dropped);
+  dropped.forEach(dropPointer);
+  if (p.ignored) return;
   try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-  const sx = e.clientX * pxPerCss, sy = e.clientY * pxPerCss;
-  if (state === MENU) { menuDown(e.pointerId, sx / menuScale, sy / menuScale); return; }
-  const x = fieldX(sx, sy), y = fieldY(sx, sy);
-  if (state === READY || state === PLAY) {
-    if (x > host.w - 96 && x <= host.w && y >= 0 && y < 92) { audio('sfx', SFX_TAP); if (state === PLAY) pause(); else toMenu(); return; }
-    if (state === READY) { reallyStart(); return; }
+  const sx = e.clientX * pxPerCss, sy = e.clientY * pxPerCss, x = fieldX(sx, sy), y = fieldY(sx, sy);
+  if (state === MENU) menuDown(e.pointerId, x, y);
+  else if (state === READING) readingTap(x, y);
+  else if (state === READY) reallyStart();
+  else if (state === PLAY) {
     let s = slotOf(e.pointerId); for (let i = 0; s < 0 && i < SLOTS; i++) if (ptrId[i] === null) s = i;
     if (s < 0) return; ptrId[s] = e.pointerId; ptrX[s] = x; ptrY[s] = y; send(0, s, x, y);
-  } else if (state === PAUSED) {
-    if (inBox(btnL, x, y)) { audio('resume'); audio('sfx', SFX_TAP); unpause(); } else if (inBox(btnR, x, y)) toMenu();
-  } else if (state === OVER && overT > 0.6) {
-    if (inBox(btnL, x, y)) { audio('sfx', SFX_TAP); again(); } else if (inBox(btnR, x, y)) { audio('sfx', SFX_TAP); toMenu(); }
-  }
+  } else if (state === PAUSED) unpause();
+  else if (state === OVER) { if (overT > 0.8) toMenu(); }
+  else if (state === BOOT && bootMsg.indexOf('Version') !== 0 && !outdated) boot();
 });
 cv.addEventListener('pointermove', e => {
+  const dropped = [];
+  palm.screen(window.innerWidth, window.innerHeight, PX_PER_MM);
+  const pass = palm.move(e.pointerId, e.clientX, e.clientY, majorMm(e), false, performance.now() / 1000, dropped);
+  dropped.forEach(dropPointer);
+  if (!pass) return;
   const sx = e.clientX * pxPerCss, sy = e.clientY * pxPerCss;
-  if (state === MENU) { menuMove(e.pointerId, sx / menuScale, sy / menuScale); return; }
+  if (state === MENU) { menuMove(e.pointerId, fieldX(sx, sy), fieldY(sx, sy)); return; }
   if (state !== PLAY) return; const s = slotOf(e.pointerId); if (s < 0) return;
   ptrX[s] = fieldX(sx, sy); ptrY[s] = fieldY(sx, sy); send(1, s, ptrX[s], ptrY[s]);
 });
 function pointerEnd(e, cancelled) {
-  audio('unlock');
+  if (state !== PAUSED) audio('unlock');
+  if (!palm.end(e.pointerId)) return;
   if (state === MENU) { menuUp(e.pointerId, cancelled); return; }
   const s = slotOf(e.pointerId); if (s < 0) return; ptrId[s] = null; if (state !== PLAY) return;
   if (cancelled) send(2, s, ptrX[s], ptrY[s]);               // abgebrochene Berührung: an der letzten bekannten Stelle loslassen
@@ -372,69 +862,286 @@ cv.addEventListener('pointercancel', e => pointerEnd(e, true));
 const block = e => e.preventDefault();
 cv.addEventListener('touchstart', block, { passive: false }); cv.addEventListener('touchmove', block, { passive: false });
 cv.addEventListener('contextmenu', block);
+window.addEventListener('keydown', e => {                    // nur am PC: Esc = Zurück, Leertaste = nächstes Wort
+  if (e.key === 'Escape') window.onBack(); else if (e.key === ' ' && state === READING && !IN_SHELL && !reader.done) bridge.skipWords(1);
+});
 
-// ---------- Zeichnen des Spiels ----------
-function button(b, text, fill, color) { rr(b[0], b[1], b[2], b[3], 18); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = color; ctx.stroke(); label(text, b[0] + b[2] / 2, b[1] + b[3] * 0.64, fonts.btn, color); }
-function dim(a) { ctx.globalAlpha = a; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, host.w, host.h); ctx.globalAlpha = 1; }
+// ---------------------------------------------------------------------------------------------
+// Zeichnen: Spiel, Startbild, Game Over
+// ---------------------------------------------------------------------------------------------
+const YELLOW = '#f9f002', RED = '#ff3030', WHITE = '#ffffff';
 function drawGame() {
-  const th = game.theme, w = host.w, h = host.h, cx = w / 2;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = th.bg; ctx.fillRect(0, 0, cv.width, cv.height);
-  fieldTransform();
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+  const th = gameTheme, w = host.w, h = host.h, cx = w / 2;
   ctx.save();
   if (shakeAmt > 0) { const m = shakeAmt * shakeAmt * U * 0.03; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
   if (!crashMsg) {
     ctx.save();
-    try { game.render(ctx); ctx.restore(); } catch (x) { for (let i = 0; i < 40; i++) ctx.restore(); fieldTransform(); ctx.save(); ctx.save(); crash(x); }
-  }
-  // Zeichenzustand, den ein Spiel verstellt haben könnte, ist durch save/restore wieder Standard
+    try { game.render(ctx); ctx.restore(); }
+    catch (x) { for (let i = 0; i < 40; i++) ctx.restore(); fieldTransform(); ctx.save(); ctx.save(); crash(x); }
+  } else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
   fxDraw();
   ctx.restore();
-  if (score !== scoreShown) { scoreShown = score; scoreText = String(Math.trunc(score)); }
-  label(scoreText, cx + U * 0.005, U * 0.105, fonts.score, 'rgba(0,0,0,0.43)'); label(scoreText, cx, U * 0.1, fonts.score, th.accent);
+  const s = String(Math.trunc(score));
+  txt(s, cx + U * 0.005, U * 0.105, U * 0.085, withAlpha('#000000', 110), 'center', th.font); txt(s, cx, U * 0.1, U * 0.085, th.accent, 'center', th.font);
+  if (testRun) txt('TESTMODUS – zählt nicht', U * 0.04, U * 0.06, U * 0.03, WHITE, 'left', MONO); else drawTries(false);
 
-  if (state === READY) {
-    dim(0.59);
-    label(titleText, cx, h * 0.34, fonts.title, th.accent);
-    ctx.font = fonts.how; ctx.fillStyle = '#ffffff'; for (let i = 0; i < howLines.length; i++) ctx.fillText(howLines[i], cx, h * 0.34 + 64 + i * 36);
-    ctx.globalAlpha = 0.85 + 0.15 * Math.sin(clock * 5); label('TIPPEN ZUM STARTEN', cx, Math.max(h * 0.68, h * 0.34 + 130 + howLines.length * 36), fonts.start, '#f9f002'); ctx.globalAlpha = 1;
+  if (state === PAUSED) {
+    dim(140); txt('PAUSE', cx, h * 0.48, U * 0.1, WHITE, 'center', th.font); txt('Tippen zum Weiterspielen', cx, h * 0.6, U * 0.04, WHITE, 'center', th.font);
+  } else if (state === OVER) drawOver(th);
+  else if (state === READY) {
+    dim(150);
+    txt(titleOf(gameIdx).toUpperCase(), cx, h * 0.36, Math.min(U * 0.085, w * 0.085), th.accent, 'center', th.font);
+    const how = howOf(gameIdx); txt(how, cx, h * 0.47, Math.min(U * 0.034, w * 0.9 / Math.max(1, how.length) * 1.75), WHITE, 'center', MONO);
+    txt(cfg.lang === 'en' ? 'TAP TO START' : 'TIPPEN ZUM STARTEN', cx, h * 0.64, Math.min(U * 0.07, w * 0.07), withAlpha(YELLOW, 255 * (0.75 + 0.25 * Math.sin(clock * 5))), 'center', th.font);
   }
-  if (state === READY || state === PLAY) {                   // Schließen-Knopf
-    ctx.globalAlpha = 0.45; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(w - 50, 48, 30, 0, 6.2832); ctx.fill();
-    ctx.globalAlpha = 0.9; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w - 62, 36); ctx.lineTo(w - 38, 60); ctx.moveTo(w - 38, 36); ctx.lineTo(w - 62, 60); ctx.stroke(); ctx.globalAlpha = 1;
-  } else if (state === PAUSED) {
-    dim(0.6); label('PAUSE', cx, h * 0.42, fonts.big, '#ffffff'); placeButtons(h * 0.52); button(btnL, 'WEITER', '#10240f', '#7dff6a'); button(btnR, 'MENÜ', '#1c0a30', '#ffffff');
-  } else if (state === OVER) {
-    dim(Math.min(1, overT * 2) * 0.68);
-    label('GAME OVER', cx, h * 0.28, fonts.over, th.accent2); label(pointsText, cx, h * 0.28 + 84, fonts.mid, '#ffffff');
-    if (crashMsg) { ctx.font = fonts.small; ctx.fillStyle = '#ff6060'; ctx.fillText(crashMsg, cx, h * 0.28 + 140, w * 0.92); }
-    else if (newRecord) { ctx.globalAlpha = 0.7 + 0.3 * Math.sin(clock * 10); label('NEUER PERSÖNLICHER REKORD!', cx, h * 0.28 + 148, fonts.rec, th.accent); ctx.globalAlpha = 1; }
-    else label(bestText, cx, h * 0.28 + 142, fonts.small, '#ffffff');
-    placeButtons(h * 0.28 + 196); button(btnL, 'NOCHMAL', '#10240f', '#7dff6a'); button(btnR, 'MENÜ', '#1c0a30', '#ffffff');
-    if (scoreMsg) { ctx.font = fonts.small; ctx.fillStyle = '#ffffff'; ctx.fillText(scoreMsg, cx, h * 0.28 + 354, w * 0.92); }
+}
+function drawOver(th) {
+  const w = host.w, h = host.h, cx = w / 2, f = th.font, g = gameIdx;
+  dim(Math.min(1, overT * 2) * 150);
+  txt('GAME OVER', cx, h * 0.34, U * 0.11, th.accent2, 'center', f);
+  txt('Punkte: ' + score, cx, h * 0.46, U * 0.055, WHITE, 'center', f);
+  if (newGlobal || newLocal) txt(newGlobal ? 'NEUER WELTREKORD!' : 'NEUER PERSÖNLICHER REKORD!', cx, h * 0.58, U * (newGlobal ? 0.075 : 0.06), withAlpha(th.accent, 255 * (0.6 + 0.4 * Math.sin(clock * 10))), 'center', f);
+  const line = testRun ? 'Testlauf – wird nicht gewertet' : crashMsg ? crashMsg : !board.name ? 'Namen festlegen, um online mitzuspielen'
+    : board.loading ? 'Rangliste wird aktualisiert …'
+    : rankOfOwn(g) > 0 ? 'Online-Platz ' + rankOfOwn(g) + ' · Dein Rekord ' + bests[g] : 'Dein Rekord: ' + bests[g];
+  txt(line, cx, h * 0.68, U * 0.035, WHITE, 'center', f);
+  if (overT > 0.8) txt('Tippen für das Menü', cx, h * 0.78, U * 0.03, withAlpha(WHITE, 180), 'center', f);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Zeichnen: Menü
+// ---------------------------------------------------------------------------------------------
+const MEDAL = ['#ffd23f', '#c9d1d9', '#d08a4b'];
+let verT = 0, verText = '';
+function panelBox(th, l, t, r, b) { rr(l, t, r, b, U * 0.02); ctx.fillStyle = th.panel; ctx.fill(); ctx.strokeStyle = withAlpha(th.accent, 170); ctx.lineWidth = U * 0.004; ctx.stroke(); }
+function drawThumb(i, l, t, r, b) {
+  const o = thumbs[i], th = themeOf(i); ctx.fillStyle = th.bg; 
+  if (o && o.ok) {
+    const im = o.im;
+    if (im.height > im.width) { ctx.fillRect(l, t, r - l, b - t); const bw = (b - t) * im.width / im.height; ctx.drawImage(im, (l + r - bw) / 2, t, bw, b - t); }   // Hochkant-Vorschau: mittig einpassen
+    else ctx.drawImage(im, l, t, r - l, b - t);
+  } else { ctx.fillRect(l, t, r - l, b - t); txt('…', (l + r) / 2, (t + b) / 2, (b - t) * 0.18, th.accent, 'center', th.font); }
+}
+/** Menü (drawMenu); Reihenfolge, Maße und Farben wie in GameView.kt. */
+function drawMenu(dt) {
+  if (!(ptr.on && ptr.drag) && Math.abs(scrollVel) > 1) { scroll = Math.min(scrollMax, Math.max(0, scroll + scrollVel * dt)); scrollVel *= Math.exp(-dt * 4); }
+  const ti = todayIndex(), th = themeOf(ti);
+  if (ti !== menuSong) { stopMusic(); loadThumb(ti); setMenuSong(); }
+  if (thumbNext < GAMES) loadThumb(thumbNext++);
+  ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
+  // dezente Diagonalstreifen
+  ctx.strokeStyle = withAlpha(th.accent, 18); ctx.lineWidth = U * 0.03; ctx.beginPath();
+  for (let x = -H + (clock * U * 0.03) % (U * 0.12); x < W; x += U * 0.12) { ctx.moveTo(x, H); ctx.lineTo(x + H, 0); }
+  ctx.stroke();
+  if (fullGrid()) {
+    drawGrid(th, ti);
+    const c = closeBtn(); rr(c[0], c[1], c[2], c[3], U * 0.015); ctx.fillStyle = withAlpha('#000000', 160); ctx.fill(); ctx.strokeStyle = th.accent; ctx.lineWidth = U * 0.006; ctx.stroke();
+    const mx = (c[0] + c[2]) / 2, my = (c[1] + c[3]) / 2, k = (c[3] - c[1]) / 2 - U * 0.012; line(mx - k, my - k, mx + k, my + k); line(mx - k, my + k, mx + k, my - k);
+    drawMsg(th); return;
+  }
+  txt('JOYPLOSION ARCADE', CARD_L, H * 0.09, U * 0.06, th.accent, 'left', th.font);
+  txt('Spiel des Tages · Tag ' + (ti + 1) + ' von ' + GAMES + ' · ' + (cfg.lang === 'de' ? 'Deutsch' : cfg.lang === 'en' ? 'English' : 'Standard'), CARD_L, H * 0.135, U * 0.028, th.text, 'left', th.font);
+  drawTodayCard(ti, th); drawTabs(th);
+  if (tab === T_TODAY) drawScoreList(th, ti, 'HEUTE: ' + titleOf(ti).toUpperCase(), false);
+  else if (tab === T_MEDALS) drawMedals(th); else drawScoreList(th, boardGame, titleOf(boardGame).toUpperCase(), true);
+  drawTries(true);
+  if (denyFlash > 0) {
+    txt('KEINE VERSUCHE MEHR FÜR HEUTE', (CARD_L + CARD_R) / 2, H * 0.66, U * 0.04, withAlpha(RED, Math.min(1, denyFlash) * 255), 'center', th.font);
+  } else if (triesLeft() > 0) {
+    const wl = waitLeftMs();
+    if (wl > 0) {                                            // Pausenzeit groß oben rechts, direkt über der Anzahl der Versuche
+      const sec = Math.floor((wl + 999) / 1000), px = W * 0.91, col = waitFlash > 0 ? RED : YELLOW;
+      rr(px - U * 0.14, H * 0.12, px + U * 0.14, H * 0.31, U * 0.02); ctx.fillStyle = withAlpha('#000000', 170); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = U * 0.005; ctx.stroke();
+      txt('PAUSE', px, H * 0.175, U * 0.032, col, 'center', MONO);
+      txt(Math.floor(sec / 60) + ':' + pad2(sec % 60), px, H * 0.275, U * (0.085 + 0.012 * waitFlash), col, 'center', MONO);
+    }
+  }
+  txt(verText, W - U * 0.02, H * 0.99, U * 0.02, withAlpha(th.text, 130), 'right', MONO);
+  drawMsg(th);
+}
+/** Meldung über dem ganzen Menü, wie das Bild der Versionsprüfung (drawUpdate) in der App. */
+function drawNotice(th, title, text, small) {
+  dim(225);
+  txt(title, W / 2, H * 0.36, U * 0.09, th.accent, 'center', th.font); txt(text, W / 2, H * 0.5, U * 0.04, WHITE, 'center', th.font);
+  if (small) txt(small, W / 2, H * 0.72, U * 0.026, withAlpha(WHITE, 170), 'center', th.font);
+}
+function drawMsg(th) { if (msg && msgAge >= (msgBusy ? 0.35 : 0)) drawNotice(th, msgTitle, msg); }
+function drawTodayCard(ti, th) {
+  panelBox(th, CARD_L, TABS_T, CARD_R, H * 0.85);
+  const l = CARD_L + U * 0.02, r = CARD_R - U * 0.02, tt = TABS_T + U * 0.02, tb = tt + (r - l) * 9 / 20, e = byId[ti], f = th.font;
+  drawThumb(ti, l, tt, r, tb);
+  txt(titleOf(ti), l, tb + U * 0.06, U * 0.05, th.accent, 'left', f);
+  txt('nach ' + (e ? e.inspiredBy : ''), l, tb + U * 0.095, U * 0.024, th.text, 'left', f);
+  let y = tb + U * 0.135; for (const t of wrap(howOf(ti), r - l, U * 0.026, f).slice(0, 3)) { txt(t, l, y, U * 0.026, th.text, 'left', f); y += U * 0.032; }
+  txt('Dein Rekord: ' + bests[ti], l, H * 0.68, U * 0.028, th.accent2, 'left', f);
+  // Start-Knopf
+  const s = START_BTN, left = triesLeft(), mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2;
+  rr(s[0], s[1], s[2], s[3], U * 0.025); ctx.fillStyle = left > 0 ? withAlpha(th.accent, 255 * (0.85 + 0.15 * Math.sin(clock * 4))) : withAlpha('#888888', 160); ctx.fill();
+  txt(left <= 0 ? 'MORGEN WIEDER' : needsReading() ? '▶ VORLESEN & START' : '▶ START', mx, my + U * 0.016, U * 0.045, th.bg, 'center', f);
+  if (left <= 0) {
+    const n = new Date(), secs = Math.max(0, Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000));
+    txt('neue Versuche in ' + pad2(Math.floor(secs / 3600)) + ':' + pad2(Math.floor(secs % 3600 / 60)) + ':' + pad2(secs % 60), mx, s[3] - U * 0.012, U * 0.022, th.text, 'center', f);
+  }
+  // Name & Test
+  const nb = nameBtn(); panelBox(th, nb[0], nb[1], nb[2], nb[3]);
+  txt(board.name ? 'NAME: ' + board.name : 'NAME FESTLEGEN', (nb[0] + nb[2]) / 2, (nb[1] + nb[3]) / 2 + U * 0.01, U * 0.026, th.text, 'center', f);
+  if (cfg.test) { const t = TEST_BTN; panelBox(th, t[0], t[1], t[2], t[3]); txt('ALLE SPIELE TESTEN', (t[0] + t[2]) / 2, (t[1] + t[3]) / 2 + U * 0.01, U * 0.026, pickTest ? th.accent : th.text, 'center', f); }
+}
+function drawTabs(th) {
+  const tw = (panelR() - panelL()) / 3, active = tab === T_TODAY ? 0 : tab === T_MEDALS ? 1 : 2;
+  ['HEUTE', 'MEDAILLEN', 'SPIELE'].forEach((name, i) => {
+    const l = panelL() + i * tw + U * 0.005, r = panelL() + (i + 1) * tw - U * 0.005, b = panelT() - U * 0.012;
+    rr(l, TABS_T, r, b, U * 0.015); ctx.fillStyle = i === active ? th.accent : th.panel; ctx.fill();
+    txt(name, (l + r) / 2, (TABS_T + b) / 2 + U * 0.012, U * 0.032, i === active ? th.bg : th.text, 'center', th.font);
+  });
+}
+/** Scrollbare Rangliste eines Spiels; eigener Bestwert immer sichtbar (angeheftet). */
+function drawScoreList(th, g, title, header) {
+  const l = panelL(), r = panelR(), t = panelT(), b = panelB(), f = th.font;
+  panelBox(th, l, t, r, b);
+  txt(title, (l + r) / 2, t + U * 0.045, U * 0.03, th.accent, 'center', f);
+  if (header) { txt('‹ ZURÜCK', l + U * 0.02, t + U * 0.045, U * 0.03, th.text, 'left', f); if (cfg.test) txt('TESTEN ▶', r - U * 0.02, t + U * 0.045, U * 0.03, th.accent2, 'right', f); }
+  const rowH = U * 0.05, top = t + U * 0.07, bot = b - U * 0.01, viewH = bot - top, list = listOf(g), n = list ? list.length : 0;
+  const own = !board.name || !list ? -1 : list.findIndex(e => e[2]);
+  scrollMax = Math.max(0, n * rowH - viewH + rowH);
+  if (centerOwn && list) { scroll = own >= 0 ? own * rowH - viewH / 2 : 0; centerOwn = false; }
+  scroll = Math.min(scrollMax, Math.max(0, scroll));
+  const ownTop = top + own * rowH - scroll, ownVisible = own >= 0 && ownTop >= top - 1 && ownTop + rowH <= bot + 1;
+  const pinTop = !ownVisible && own >= 0 && ownTop < top, pinBottom = !ownVisible && !pinTop && (bests[g] > 0 || own >= 0);
+  const clipTop = pinTop ? top + rowH : top, clipBottom = pinBottom ? bot - rowH : bot;
+  if (!n) txt(!list ? (board.loading ? 'Lade Rangliste …' : board.status || 'Keine Verbindung') : 'Noch keine Einträge – sei der Erste!', (l + r) / 2, (top + clipBottom) / 2, U * 0.03, th.text, 'center', f);
+  else {
+    ctx.save(); ctx.beginPath(); ctx.rect(l, clipTop, r - l, clipBottom - clipTop); ctx.clip();
+    for (let i = Math.max(0, Math.trunc(scroll / rowH) - 1), e = Math.min(n - 1, Math.trunc((scroll + viewH) / rowH) + 1); i <= e; i++) drawRow(th, l, r, top + i * rowH - scroll, rowH, i, list[i][0], list[i][1], !!list[i][2]);
+    ctx.restore();
+  }
+  if (pinTop || pinBottom) {
+    const y = pinTop ? top : bot - rowH; ctx.fillStyle = th.panel; ctx.fillRect(l + U * 0.004, y, r - l - U * 0.008, rowH);
+    drawRow(th, l, r, y, rowH, own, board.name || 'DU (ohne Namen)', Math.max(bests[g], own >= 0 ? list[own][1] : 0), true);
+  }
+}
+function drawRow(th, l, r, y, rowH, idx, name, sc, own) {
+  if (own) { ctx.fillStyle = withAlpha(th.accent, 70); ctx.fillRect(l + U * 0.008, y + rowH * 0.08, r - l - U * 0.016, rowH * 0.84); }
+  const medal = idx >= 0 && idx < 3, size = rowH * 0.55, ty = y + rowH * 0.7;
+  if (medal) { ctx.fillStyle = MEDAL[idx]; ctx.beginPath(); ctx.arc(l + U * 0.032, y + rowH * 0.5, rowH * 0.28, 0, 6.2832); ctx.fill(); }
+  txt(idx >= 0 ? String(idx + 1) : '–', l + U * 0.032, ty, size, medal ? '#000' : th.text, 'center', th.font);
+  txt(name, l + U * 0.075, ty, size, th.text, 'left', th.font);
+  txt(String(sc), r - U * 0.03, ty, size, own ? th.accent : th.accent2, 'right', th.font);
+}
+function drawMedals(th) {
+  const l = panelL(), r = panelR(), t = panelT(), b = panelB(), f = th.font, rowH = U * 0.05, col = [0.55, 0.66, 0.77].map(k => l + (r - l) * k), colP = r - U * 0.03;
+  panelBox(th, l, t, r, b);
+  txt('MEDAILLENSPIEGEL', l + U * 0.02, t + U * 0.045, U * 0.026, th.accent, 'left', f);
+  col.forEach((x, k) => { ctx.fillStyle = MEDAL[k]; ctx.beginPath(); ctx.arc(x, t + U * 0.036, U * 0.013, 0, 6.2832); ctx.fill(); });
+  txt('PUNKTE', colP, t + U * 0.045, U * 0.026, th.accent, 'right', f);
+  const rows = board.medals, top = t + U * 0.07, bot = b - U * 0.01;
+  if (!rows || !rows.length) { txt(rows ? 'Noch keine Medaillen vergeben' : 'Lade …', (l + r) / 2, (top + bot) / 2, U * 0.03, th.text, 'center', f); scrollMax = 0; return; }
+  scrollMax = Math.max(0, rows.length * rowH - (bot - top)); scroll = Math.min(scrollMax, Math.max(0, scroll));
+  ctx.save(); ctx.beginPath(); ctx.rect(l, top, r - l, bot - top); ctx.clip();
+  rows.forEach((m, i) => {
+    const y = top + i * rowH - scroll, ty = y + rowH * 0.7, size = rowH * 0.55; if (y < top - rowH || y > bot) return;
+    if (m[4]) { ctx.fillStyle = withAlpha(th.accent, 70); ctx.fillRect(l + U * 0.008, y + rowH * 0.08, r - l - U * 0.016, rowH * 0.84); }
+    txt((i + 1) + '. ' + m[0], l + U * 0.02, ty, size, th.text, 'left', f);
+    col.forEach((x, k) => txt(String(m[k + 1]), x, ty, size, th.text, 'center', f));
+    txt(String(m[1] * 3 + m[2] * 2 + m[3]), colP, ty, size, th.accent2, 'right', f);
+  });
+  ctx.restore();
+  txt('Gold 3 · Silber 2 · Bronze 1 Punkt – je Minispiel Platz 1 bis 3', (l + r) / 2, b - U * 0.012, U * 0.02, withAlpha(th.text, 150), 'center', f);
+}
+function drawGrid(th, ti) {
+  const l = panelL(), r = panelR(), t = panelT(), b = panelB(), cw = cellW(), ch = cellH();
+  panelBox(th, l, t, r, b);
+  txt(pickTest ? 'TESTMODUS – Spiel antippen (zählt nicht)' : 'ALLE 30 SPIELE – antippen für Punkte', (l + r) / 2, t + U * 0.042, U * 0.028, th.accent, 'center', th.font);
+  scrollMax = Math.max(0, Math.ceil(GAMES / COLS) * ch - (b - gridTop() - U * 0.01)); scroll = Math.min(scrollMax, Math.max(0, scroll));
+  ctx.save(); ctx.beginPath(); ctx.rect(l, gridTop(), r - l, b - U * 0.01 - gridTop()); ctx.clip();
+  for (let i = 0; i < GAMES; i++) {
+    const cx = l + U * 0.02 + i % COLS * cw, cy = gridTop() + Math.floor(i / COLS) * ch - scroll; if (cy > b || cy + ch < gridTop()) continue;
+    const tl = cx + U * 0.006, tr = cx + cw - U * 0.006, tb = cy + (tr - tl) * 9 / 20, name = titleOf(i);
+    drawThumb(i, tl, cy + U * 0.004, tr, tb);
+    if (i === ti) { ctx.strokeStyle = th.accent; ctx.lineWidth = U * 0.006; ctx.strokeRect(tl, cy + U * 0.004, tr - tl, tb - cy - U * 0.004); }
+    txt(name.length > 16 ? name.slice(0, 15) + '…' : name, (tl + tr) / 2, tb + U * 0.028, U * 0.021, i === ti ? th.accent : th.text, 'center', themeOf(i).font);
   }
   ctx.restore();
 }
+const TRY_FONTS = ['italic bold ' + F_SERIF, 'italic bold ' + F_SERIF, 'bold ' + F_SERIF, 'bold ' + F_COND, 'normal ' + F_COND, '500 ' + F_SANS, 'normal ' + F_SANS, '300 ' + F_SANS];
+/** Verbleibende Versuche: Grün → Gelb → Rot, von sachlicher zu dramatischer Schrift. */
+function drawTries(menu) {
+  const left = triesLeft(), max = maxTries(), frac = left / max, drama = (max - left) / max;
+  const col = frac >= 0.5 ? lerpColor(YELLOW, '#39ff14', (frac - 0.5) / 0.5) : lerpColor('#ff1a1a', YELLOW, frac / 0.5);
+  const cx = menu ? W * 0.91 : host.w - U * 0.075, cy = menu ? H * 0.55 : U * 0.075, size = U * (menu ? 0.15 : 0.05) * (1 + drama * 0.5), am = menu ? 1 : 0.6;
+  let ox = 0, oy = 0, pulse = 1;
+  if (left <= 2) { const m = U * 0.004 * (3 - left); ox = (Math.random() - 0.5) * m; oy = (Math.random() - 0.5) * m; pulse = 0.75 + 0.25 * Math.sin(clock * (6 + (3 - left) * 3)); }
+  const f = TRY_FONTS[Math.min(7, Math.max(0, Math.floor((left * 7 + max - 1) / max)))];
+  txt(left === 1 && menu ? 'LETZTER VERSUCH' : 'VERSUCHE', cx, cy - size * 0.75, U * (menu ? 0.03 : 0.016), withAlpha(col, 220 * am), 'center', f);
+  ctx.save(); ctx.translate(cx + ox, cy + size * 0.35 + oy); if (left <= 2) ctx.transform(1, 0, -0.25, 1, 0, 0);
+  const o = fit(String(left), size, f), tx = -o.w / 2; ctx.textAlign = 'left'; ctx.lineJoin = 'miter'; ctx.miterLimit = 4; ctx.lineWidth = size * 0.08 * (0.4 + drama); ctx.strokeStyle = withAlpha(col, 90 * pulse * am); ctx.strokeText(String(left), tx, 0);
+  ctx.fillStyle = withAlpha(col, 255 * pulse * am); ctx.fillText(String(left), tx, 0); ctx.restore();
+  if (!menu) return;
+  txt(left === 0 ? 'MORGEN WIEDER' : 'VON ' + max, cx, cy + size * 0.35 + U * 0.055, U * 0.026, withAlpha(col, 200), 'center', f);
+  if (cfg.read > 0) { const n = sentencesNow(); txt(n === 0 ? '1. Spiel frei' : n === 1 ? '1 Satz vorlesen' : n + ' Sätze vorlesen', cx, cy + size * 0.35 + U * 0.09, U * 0.018, withAlpha(col, 170), 'center', MONO); }
+}
 
-// ---------- Schleife ----------
+// ---------- Vorlesetest ----------
+function drawReading() {
+  const th = themeOf(readGame), f = th.font, en = cfg.lang === 'en', words = reader.words, cur = reader.cur, o = thumbs[readGame];
+  ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
+  if (o && o.ok) { ctx.globalAlpha = 90 / 255; ctx.drawImage(o.im, 0, 0, W, H); ctx.globalAlpha = 1; }
+  panelBox(th, W * 0.04, H * 0.06, W * 0.96, H * 0.97);
+  txt(en ? 'Read aloud – in English!' : 'Lies laut vor!', W / 2, H * 0.15, U * 0.055, th.accent, 'center', f);
+  txt('Jedes Wort einzeln – das leuchtende Wort ist dran. Du kannst es so oft wiederholen, wie du willst.', W / 2, H * 0.2, U * 0.026, th.text, 'center', f);
+  const ts = U * (words.length <= 14 ? 0.07 : words.length <= 28 ? 0.055 : words.length <= 42 ? 0.046 : 0.038), left = W * 0.08, right = W * 0.92;
+  let x = left, y = H * 0.33; const space = fit(' ', ts, f).w;
+  for (let i = 0; i < words.length; i++) {
+    if (i > 0 && reader.starts.indexOf(i) >= 0) { x = left; y += ts * 1.5; }
+    const ww = fit(words[i], ts, f).w; if (x + ww > right) { x = left; y += ts * 1.25; }
+    if (i === cur) { rr(x - U * 0.01, y - ts * 0.85, x + ww + U * 0.01, y + ts * 0.25, U * 0.012); ctx.fillStyle = withAlpha(th.accent, 255 * (0.75 + 0.25 * Math.sin(clock * 6))); ctx.fill(); }
+    txt(words[i], x, y, ts, i < cur ? th.accent2 : i === cur ? th.bg : withAlpha(th.text, 150), 'left', f); x += ww + space;
+  }
+  // Mikrofon & Status
+  const mx = W * 0.5, my = H * 0.86, lvl = reader.level, disc = (r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx, my, r, 0, 6.2832); ctx.fill(); };
+  disc(U * (0.045 + 0.03 * lvl), withAlpha(th.accent, 60 + 120 * lvl)); disc(U * 0.035, reader.listening ? th.accent : '#888888');
+  rr(mx - U * 0.01, my - U * 0.022, mx + U * 0.01, my + U * 0.008, U * 0.01); ctx.fillStyle = th.bg; ctx.fill();
+  const status = !reader.mic ? 'Bitte Mikrofon erlauben, um vorzulesen.' : reader.error ? reader.error : reader.heard ? 'Gehört: „' + reader.heard.slice(0, 60) + '“' : 'Ich höre zu …';
+  txt(IN_SHELL ? status : 'Browser ohne Spracherkennung: Tippen oder Leertaste = nächstes Wort', mx, H * 0.94, U * 0.024, th.text, 'center', f);
+  txt(Math.min(cur, words.length) + ' / ' + words.length + ' Wörter', W * 0.94, H * 0.9, U * 0.024, th.text, 'right', f);
+  const box = (b, s) => { rr(b[0], b[1], b[2], b[3], U * 0.015); ctx.strokeStyle = th.text; ctx.lineWidth = U * 0.004; ctx.stroke(); txt(s, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2 + U * 0.011, U * 0.03, th.text, 'center', f); };
+  box(CANCEL_BTN, 'ABBRECHEN'); if (!IN_SHELL && words.length) box(SKIP_BTN, 'ÜBERSPRINGEN (PC)');
+  if (readDoneT >= 0) { dim(120); txt(en ? 'WELL DONE!' : 'GESCHAFFT!', W / 2, H * 0.55, U * 0.12, th.accent, 'center', f); }
+}
+function drawBoot() {
+  ctx.fillStyle = DEFAULT_THEME.bg; ctx.fillRect(0, 0, W, H);
+  if (outdated) drawNotice(DEFAULT_THEME, 'UPDATE', 'Bitte die App aktualisieren', 'Diese Fassung der Spiele braucht die neue „Joyplosion Arcade“-App. Deine Bestwerte bleiben erhalten.'); else drawNotice(DEFAULT_THEME, 'VERSIONSPRÜFUNG', bootMsg);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Schleife
+// ---------------------------------------------------------------------------------------------
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = last ? (now - last) / 1000 : 0.016, dt = Math.min(1 / 30, Math.max(0, raw)); last = now; clock += dt;
-  if (raw > 0) fps += (1 / raw - fps) * 0.05;
-  if (state === MENU) {
-    fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; verText = version + ' · ' + Math.round(fps) + ' fps'; }
-    drawMenu(dt); return;
-  }
+  if (msg) msgAge += dt;
+  { const cap = state >= READY && state <= OVER ? MAX_PX : 1e5; if (cap !== pxCap) { pxCap = cap; resize(); } }
+  denyFlash = Math.max(0, denyFlash - dt); waitFlash = Math.max(0, waitFlash - dt);
   if (state === PLAY) {
-    roundTime += dt; stepBeat(dt);
-    try { game.update(dt); const v = game.intensity ? +game.intensity() : 0; curIntensity = v > 0 ? Math.min(1, v) : 0; } catch (x) { crash(x); }
-  } else if (state === OVER) overT += dt;
-  if (state !== PAUSED) fxStep(dt);
-  drawGame();
+    const gdt = dt * tempo; roundTime += gdt; stepBeat(dt);
+    try { game.update(gdt); const v = game.intensity ? +game.intensity() : 0; curIntensity = v > 0 ? Math.min(1, v) : 0; } catch (x) { crash(x); }
+  } else if (state === OVER) { overT += dt; if (overT > 4) toMenu(); }
+  else if (state === READING) updateReading(dt);
+  else if (state === ROTATE) updateRotate(dt);
+  else if (state === MENU) { verT -= dt; if (verT <= 0) { verT = 0.5; verText = version + ' · App ' + cfg.shell + (palm.total > 0 ? ' · H ' + palm.total : ''); } }
+  if (state !== PAUSED) { fxStep(dt); stepVolume(dt); }
+  const barTheme = game ? gameTheme : state === BOOT ? DEFAULT_THEME : themeOf(state === READING ? readGame : todayIndex()); drawBars(barTheme);
+  fieldTransform(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, host.w, host.h); ctx.clip();
+  if (state === MENU) drawMenu(dt); else if (state === READING) drawReading(); else if (state === BOOT) drawBoot();
+  else if (state === ROTATE || !game) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, host.w, host.h); } else drawGame();
+  ctx.restore(); drawBarLines(barTheme);
 }
 window.addEventListener('resize', resize);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (state === PLAY) pause(); else audio('pause'); } else { last = 0; if (state !== PAUSED) audio('resume'); } });
-resize(); loadList(); requestAnimationFrame(frame);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { palm.clear(); ptr.on = false; if (state === READING) cancelReading(); if (state === PLAY) pause(); else pauseMusic(true); }
+  else { last = 0; if (state !== PAUSED) pauseMusic(false); quietCheck(); }
+});
+resize(); withFonts(() => { boot(); requestAnimationFrame(frame); });
 })();
 </script></body></html>
