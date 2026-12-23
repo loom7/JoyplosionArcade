@@ -3,3 +3,4 @@
 Ausgemusterte Spiele von Joyplosion Arcade.
 
 - `ninjadojo/` – Ninja Dojo (am 22.12.2026 durch Sky Flip ersetzt): native Fassung, Web-Fassung, Vorlesesätze, Test-Bots. Hinweise in `ninjadojo/LIESMICH.txt`.
+- `native-app/` – die native Android-App (Kotlin), Stand 3.27, am 23.12.2026 durch die Web-Fassung abgelöst. Ohne Zugangscodes und Signaturschlüssel. Hinweise in `native-app/LIESMICH.txt`.

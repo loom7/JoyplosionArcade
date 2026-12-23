@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Die kostenlose dreamlo-Rangliste ist nur per HTTP erreichbar. Klartext wird ausschließlich für dreamlo.com erlaubt. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">dreamlo.com</domain>
+    </domain-config>
+</network-security-config>

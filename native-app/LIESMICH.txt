@@ -1,0 +1,6 @@
+Joyplosion Arcade - native Android-App (Kotlin), letzter Stand 3.27 vom 23.12.2026.
+Abgelöst durch die Web-Fassung (Zweig "web", App ab Version 4.0 mit derselben Kennung).
+
+Entfernt: Zugangscodes der Ranglisten (OnlineScores.kt, Platzhalter) und der Signaturschlüssel (keystore/).
+Beides liegt nur beim Eigentümer. Ohne den Schlüssel gebaute Apps lassen sich nicht über installierte Fassungen installieren.
+Achtung: Die App prüft beim Start den Zweig "updates" und würde sich von dort auf die Web-Fassung aktualisieren.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Spielfigur -->
+    <path android:fillColor="#FFFFFF" android:pathData="M34,52h16v22h-16z" />
+    <path android:fillColor="#1B1F3B" android:pathData="M44,58h3v4h-3z" />
+    <!-- Dreieck -->
+    <path android:fillColor="#FF4D6D" android:pathData="M66,74l9,-18l9,18z" />
+    <!-- Kreis -->
+    <path android:fillColor="#4CC9F0" android:pathData="M70,40m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <!-- Splitter -->
+    <path android:fillColor="#FFD166" android:pathData="M58,46l4,-2l-1,4z" />
+    <path android:fillColor="#FFD166" android:pathData="M82,34l4,1l-3,3z" />
+</vector>
