@@ -1,5 +1,5 @@
 {
- "version": "4.0.5",
+ "version": "4.0.6",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -859,7 +859,7 @@
   "thumbs/pixelocean.jpg": "9b092ef6ebb17405",
   "thumbs/haunteddisco.jpg": "ca644e6d50f09363",
   "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
-  "thumbs/eisenbahn.jpg": "5f3e54d3ae237c2f",
+  "thumbs/eisenbahn.jpg": "9b46c1a62ac47160",
   "thumbs/pizzarush.jpg": "b11fa2f7151cb1f3",
   "thumbs/volcanojump.jpg": "f2e0ea665516533c",
   "thumbs/piratecannons.jpg": "62534173bc619960",
@@ -889,7 +889,7 @@
   "games/pixelocean.js": "fae90b6b40dfb2e8",
   "games/haunteddisco.js": "d475efc96023a98d",
   "games/cowscantswim.js": "9622f4a3e11705a3",
-  "games/eisenbahn.js": "99d02997cf8e0ddb",
+  "games/eisenbahn.js": "fd5c5fe277516280",
   "games/pizzarush.js": "b15f6a5d18d32bb9",
   "games/volcanojump.js": "e32a6e8d803da6a8",
   "games/piratecannons.js": "ae9012ac66fb7cae",
