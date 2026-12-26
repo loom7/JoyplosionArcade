@@ -1,6 +1,6 @@
 Die kleinen Kälbchen purzeln fröhlich auf die grüne Wiese.
 Das blaue Kälbchen hat weiße Punkte auf dem Rücken.
-Das orange Kälbchen trägt Streifen und ein Herz auf der Stirn.
+Das orangefarbene Kälbchen trägt Streifen und ein Herz auf der Stirn.
 Kühe können nicht schwimmen, deshalb bleiben sie lieber im Stall.
 Ich trage das Kälbchen vorsichtig in seinen warmen Stall.
 Im Stall liegt weiches Stroh, und alle Kälbchen schlafen ein.
@@ -12,9 +12,9 @@ Jedes Kälbchen gehört in den Stall mit dem gleichen Muster.
 Auf der Wiese blühen viele bunte Blumen in der Sonne.
 Die Sonne scheint warm auf die grüne Weide.
 Ein blaues Kälbchen trottet langsam an den Zaun.
-Das orange Kälbchen hat einen Streifen auf jedem Bein.
+Das orangefarbene Kälbchen hat einen Streifen auf jedem Bein.
 Zieh das blaue Kälbchen in den blauen Stall.
-Das gestreifte Kälbchen gehört in den orangen Stall.
+Das gestreifte Kälbchen gehört in den orangefarbenen Stall.
 Bevor das Kälbchen ins Wasser springt, musst du es retten.
 Das Planschbecken glitzert, aber Kühe können darin nicht schwimmen.
 Schnell, das Kälbchen läuft direkt auf den Teich zu!
@@ -24,7 +24,7 @@ Im Stall wartet frisches Heu auf das müde Kälbchen.
 Der Bauer freut sich über jedes gerettete Tier.
 Auf dem Hof gibt es zwei Ställe mit verschiedenen Farben.
 Der blaue Stall hat weiße Punkte an der Tür.
-Der orange Stall trägt ein großes Herz über dem Eingang.
+Der orangefarbene Stall trägt ein großes Herz über dem Eingang.
 Welches Kälbchen gehört denn in welchen Stall?
 Schau auf das Muster, dann weißt du es sofort.
 Wer gut hinschaut, macht keinen Fehler beim Sortieren.
@@ -115,7 +115,7 @@ Das gerettete Kälbchen springt vor Freude im Stall herum.
 Das Heu im Stall ist weich und riecht nach Sommer.
 Hinter der Stalltür warten schon viele Kälbchen mit gleichem Muster.
 Im blauen Stall wird es langsam eng und gemütlich.
-Im orangen Stall tanzen die gestreiften Kälbchen im Kreis.
+Im orangefarbenen Stall tanzen die gestreiften Kälbchen im Kreis.
 Zwischen den Ställen verläuft ein schmaler Weg aus Kies.
 Am Eingang des Hofs steht ein Schild aus Holz.
 Der Zaun ist weiß und hat ein kleines Tor.
@@ -177,7 +177,7 @@ Die Musikanten spielen ein fröhliches Lied auf der Trompete.
 Auf dem Dorfplatz gibt es Kuchen, Saft und Würstchen.
 Ein Kind malt ein Bild von seinem Lieblingskälbchen.
 Ich zeichne ein Kälbchen mit blauen Punkten und großen Augen.
-Mein Lieblingstier auf dem Bauernhof ist das orange Kälbchen.
+Mein Lieblingstier auf dem Bauernhof ist das orangefarbene Kälbchen.
 Am liebsten würde ich jeden Tag auf einem Hof wohnen.
 Ich wäre gern Bauer und hätte viele Tiere um mich.
 Es macht mir Spaß, die Kälbchen zu retten.
@@ -273,7 +273,7 @@ Im Stall wird es still, nur das Kauen ist zu hören.
 Das Licht geht aus, und alle Tiere schlafen ein.
 Gute Nacht, kleine Kälbchen, schlaft gut und träumt süß!
 Blaue Kälbchen träumen von weißen Wolken am Himmel.
-Orange Kälbchen träumen von bunten Blumen und Schmetterlingen.
+Orangefarbene Kälbchen träumen von bunten Blumen und Schmetterlingen.
 Im Traum können alle Kälbchen fliegen und schwimmen.
 Am Morgen weckt sie der Hahn mit seinem lauten Ruf.
 Ein neuer Tag beginnt auf dem Bauernhof.
@@ -373,7 +373,7 @@ Sie bauen ein Baumhaus in der alten Linde.
 Von dort oben sieht man die ganze Weide.
 Man erkennt die Ställe, den Teich und die Herde.
 Die Kälbchen sehen von oben aus wie bunte Punkte.
-Es sind blaue und orange Punkte, die sich langsam bewegen.
+Es sind blaue und orangefarbene Punkte, die sich langsam bewegen.
 Wer genau hinsieht, entdeckt jedes einzelne Kälbchen.
 Der Hof gehört zu den schönsten im ganzen Tal.
 Im Tal liegt ein kleines Dorf mit einer roten Kirche.

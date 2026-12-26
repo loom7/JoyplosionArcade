@@ -1,5 +1,5 @@
 {
- "version": "4.0.3",
+ "version": "4.0.4",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -11,6 +11,9 @@
   "musikFolgtTempo": [
    "haunteddisco"
   ],
+  "punkteBasis": {
+   "23": 100000000
+  },
   "reihenfolge": [
    "shaperunner",
    "flowerpower",
@@ -35,7 +38,7 @@
    "skyflip",
    "haunteddisco",
    "cowscantswim",
-   "robotfactory",
+   "eisenbahn",
    "pizzarush",
    "volcanojump",
    "piratecannons",
@@ -87,7 +90,7 @@
   "thumbs/pixelocean.jpg",
   "thumbs/haunteddisco.jpg",
   "thumbs/cowscantswim.jpg",
-  "thumbs/robotfactory.jpg",
+  "thumbs/eisenbahn.jpg",
   "thumbs/pizzarush.jpg",
   "thumbs/volcanojump.jpg",
   "thumbs/piratecannons.jpg",
@@ -595,23 +598,23 @@
   },
   {
    "id": 23,
-   "key": "robotfactory",
-   "title": "Robot Factory",
-   "inspiredBy": "Tapper (1983)",
-   "file": "games/robotfactory.js",
-   "thumb": "thumbs/robotfactory.jpg",
-   "portrait": false,
-   "howToDe": "Wische oder tippe oben/unten, um jedes Teil in die Kiste seiner Farbe zu sortieren – Goldteile durchlaufen lassen.",
-   "howToEn": "Swipe or tap up/down to sort each part into the crate of its color – let gold parts pass.",
+   "key": "eisenbahn",
+   "title": "Die Eisenbahn kommt nie zu spät",
+   "inspiredBy": "",
+   "file": "games/eisenbahn.js",
+   "thumb": "thumbs/eisenbahn.jpg",
+   "portrait": true,
+   "howToDe": "Weichen antippen, jeden Zug zum Bahnhof seiner Farbe leiten. Zug antippen: Halt. Nach unten wischen: Volldampf!",
+   "howToEn": "Tap switches, guide each train to the station of its color. Tap a train: stop. Swipe it down: full steam!",
    "theme": {
-    "bg": "#10141c",
-    "panel": "rgba(30,38,51,0.8)",
-    "text": "#e8edf2",
-    "accent": "#ffb020",
-    "accent2": "#2ee6ff",
+    "bg": "#1f5a34",
+    "panel": "rgba(16,64,36,0.85)",
+    "text": "#ffffff",
+    "accent": "#ffd23e",
+    "accent2": "#ff7a5c",
     "font": "bold sans-serif"
    },
-   "accent": "#ffb020",
+   "accent": "#ffd23e",
    "font": "bold sans-serif"
   },
   {
@@ -770,7 +773,7 @@
    "pixelocean",
    "haunteddisco",
    "cowscantswim",
-   "robotfactory",
+   "eisenbahn",
    "pizzarush",
    "volcanojump",
    "piratecannons",
@@ -802,7 +805,7 @@
    "pixelocean",
    "haunteddisco",
    "cowscantswim",
-   "robotfactory",
+   "eisenbahn",
    "pizzarush",
    "volcanojump",
    "piratecannons",
@@ -812,7 +815,7 @@
   ]
  },
  "hashes": {
-  "index.html": "ffbb2a30bb28bf39",
+  "index.html": "3e5c6e72c1eb4c4b",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -855,7 +858,7 @@
   "thumbs/pixelocean.jpg": "9b092ef6ebb17405",
   "thumbs/haunteddisco.jpg": "ca644e6d50f09363",
   "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
-  "thumbs/robotfactory.jpg": "541df52239adf514",
+  "thumbs/eisenbahn.jpg": "5f3e54d3ae237c2f",
   "thumbs/pizzarush.jpg": "b11fa2f7151cb1f3",
   "thumbs/volcanojump.jpg": "f2e0ea665516533c",
   "thumbs/piratecannons.jpg": "62534173bc619960",
@@ -885,7 +888,7 @@
   "games/pixelocean.js": "fae90b6b40dfb2e8",
   "games/haunteddisco.js": "d475efc96023a98d",
   "games/cowscantswim.js": "9622f4a3e11705a3",
-  "games/robotfactory.js": "fe650cef761eb288",
+  "games/eisenbahn.js": "99d02997cf8e0ddb",
   "games/pizzarush.js": "b15f6a5d18d32bb9",
   "games/volcanojump.js": "e32a6e8d803da6a8",
   "games/piratecannons.js": "ae9012ac66fb7cae",

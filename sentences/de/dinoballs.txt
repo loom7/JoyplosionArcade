@@ -1,6 +1,6 @@
 Die kleinen Dinos laufen fröhlich am Fenster vorbei.
 Ihre Arme sind leider viel zu kurz für Bälle.
-Der grüne Dino wünscht sich einen orangen Ball.
+Der grüne Dino wünscht sich einen orangefarbenen Ball.
 Ich werfe den blauen Ball genau in seine Arme.
 Das Dinobaby hüpft vor Freude ganz hoch in die Luft.
 Auf der Fensterbank hängen drei Netze voller bunter Bälle.
@@ -14,7 +14,7 @@ Am Morgen scheint die Sonne warm durch mein offenes Fenster.
 Ein kleiner Dino schaut neugierig zu den bunten Netzen hinauf.
 Welchen Ball möchte der gelbe Dino wohl heute haben?
 Jedes Netz am Fenster hat eine andere Farbe.
-Der orange Ball hat einen weißen Stern auf der Seite.
+Der orangefarbene Ball hat einen weißen Stern auf der Seite.
 Der blaue Ball ist voller kleiner heller Punkte.
 Pink und weiß gestreift ist der schönste Ball von allen.
 Hallo, kleiner Dino, ich habe einen Ball für dich!
@@ -143,7 +143,7 @@ Er ist ein bisschen schüchtern und spricht nur leise.
 Wenn ich ihm zulächle, wird er gleich mutiger.
 Dann ruft er laut, welchen Ball er haben möchte.
 Heute möchte er einen Ball mit Sternen haben.
-Ich nehme das orange Netz und ziele sorgfältig.
+Ich nehme das orangefarbene Netz und ziele sorgfältig.
 Der Stern auf dem Ball glänzt in der Sonne.
 Treffer, und der schüchterne Dino strahlt über das ganze Gesicht.
 Die Punkte steigen, und mein Herz klopft vor Freude.
@@ -333,7 +333,7 @@ Ein neuer Dino kommt, den ich noch gar nicht kenne.
 Er ist lila und hat große freundliche Augen.
 Zuerst versteckt er sich ein wenig hinter dem Baum.
 Dann traut er sich und bittet um einen Ball.
-Ich werfe ihm den orangen Ball mit dem Stern.
+Ich werfe ihm den orangefarbenen Ball mit dem Stern.
 Er fängt ihn und strahlt wie die Sonne.
 Von nun an ist er mein Freund am Fenster.
 Der Dino schüttelt den Kopf, denn er will den blauen Ball.
