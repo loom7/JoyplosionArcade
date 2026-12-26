@@ -1,0 +1,9 @@
+Bubble Garden, am 26.12.2026 aus Joyplosion Arcade genommen (Platz 30, Spielnummer 29; Nachfolger Paint Siege).
+
+web/      Web-Fassung (zuletzt online in Inhalt 4.0.4)
+nativ/    ursprüngliche Kotlin-Fassung (liegt auch unter native-app/)
+saetze/   Vorlesesätze deutsch und englisch
+bot/      Test-Bot für harness.js, falls vorhanden
+
+Wieder einsetzen: web/bubblegarden.js nach games/, die Sätze nach content/sentences/<sprache>/ legen und den
+Schlüssel "bubblegarden" in settings.json → reihenfolge eintragen. Die Spielnummer muss frei sein.
