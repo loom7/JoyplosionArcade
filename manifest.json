@@ -1,5 +1,5 @@
 {
- "version": "4.0.7",
+ "version": "4.0.8",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -16,6 +16,7 @@
   ],
   "punkteBasis": {
    "23": 100000000,
+   "24": 100000000,
    "25": 100000000,
    "29": 100000000
   },
@@ -44,12 +45,12 @@
    "haunteddisco",
    "cowscantswim",
    "sunnyspeedway",
-   "paintsiege",
+   "midnightairmail",
    "eisenbahn",
    "piratecannons",
    "pixelocean",
    "arcticpenguins",
-   "pizzarush"
+   "paintsiege"
   ]
  },
  "files": [
@@ -96,7 +97,7 @@
   "thumbs/haunteddisco.jpg",
   "thumbs/cowscantswim.jpg",
   "thumbs/eisenbahn.jpg",
-  "thumbs/pizzarush.jpg",
+  "thumbs/midnightairmail.jpg",
   "thumbs/sunnyspeedway.jpg",
   "thumbs/piratecannons.jpg",
   "thumbs/skyflip.jpg",
@@ -624,25 +625,25 @@
   },
   {
    "id": 24,
-   "key": "pizzarush",
-   "title": "Pizza Rush",
-   "inspiredBy": "Paperboy (1984)",
-   "file": "games/pizzarush.js",
-   "thumb": "thumbs/pizzarush.jpg",
-   "portrait": true,
-   "howToDe": "Ziehe auf der Straße zum Ausweichen, tippe links oder rechts auf die Häuser zum Werfen.",
-   "howToEn": "Drag on the street to dodge, tap the houses left or right to throw a pizza.",
+   "key": "midnightairmail",
+   "title": "Midnight Airmail",
+   "inspiredBy": "Glider PRO (1994)",
+   "file": "games/midnightairmail.js",
+   "thumb": "thumbs/midnightairmail.jpg",
+   "portrait": false,
+   "howToDe": "Links/rechts halten: fliegen. Warme Luft hebt dich. Bring den Brief zur Post!",
+   "howToEn": "Hold left or right to fly. Warm air lifts you. Get the letter to the mailbox!",
    "theme": {
-    "bg": "#3a1206",
-    "panel": "rgba(112,36,10,0.867)",
-    "text": "#fff1d6",
-    "accent": "#ff6a48",
-    "accent2": "#6bdc74",
-    "font": "bold serif",
+    "bg": "#1c1048",
+    "panel": "rgba(74,40,132,0.8)",
+    "text": "#ffe9c8",
+    "accent": "#ffc24a",
+    "accent2": "#6fe6cc",
+    "font": "bold monospace",
     "kasten": true
    },
-   "accent": "#e63b2e",
-   "font": "bold serif"
+   "accent": "#ffb84d",
+   "font": "bold monospace"
   },
   {
    "id": 25,
@@ -783,7 +784,7 @@
    "haunteddisco",
    "cowscantswim",
    "eisenbahn",
-   "pizzarush",
+   "midnightairmail",
    "sunnyspeedway",
    "piratecannons",
    "skyflip",
@@ -815,7 +816,7 @@
    "haunteddisco",
    "cowscantswim",
    "eisenbahn",
-   "pizzarush",
+   "midnightairmail",
    "sunnyspeedway",
    "piratecannons",
    "skyflip",
@@ -824,7 +825,7 @@
   ]
  },
  "hashes": {
-  "index.html": "3600fd55b4d97306",
+  "index.html": "49e6248a79fbbb73",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -868,7 +869,7 @@
   "thumbs/haunteddisco.jpg": "ca644e6d50f09363",
   "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
   "thumbs/eisenbahn.jpg": "9b46c1a62ac47160",
-  "thumbs/pizzarush.jpg": "b11fa2f7151cb1f3",
+  "thumbs/midnightairmail.jpg": "10ab9434f87f6f04",
   "thumbs/sunnyspeedway.jpg": "7fb925605e891276",
   "thumbs/piratecannons.jpg": "62534173bc619960",
   "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
@@ -898,7 +899,7 @@
   "games/haunteddisco.js": "d475efc96023a98d",
   "games/cowscantswim.js": "9622f4a3e11705a3",
   "games/eisenbahn.js": "fd5c5fe277516280",
-  "games/pizzarush.js": "b15f6a5d18d32bb9",
+  "games/midnightairmail.js": "d6061d0ce529a2f2",
   "games/sunnyspeedway.js": "1d83f17639f4e88f",
   "games/piratecannons.js": "ae9012ac66fb7cae",
   "games/skyflip.js": "35cd89d70242428f",
