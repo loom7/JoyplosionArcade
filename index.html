@@ -469,8 +469,8 @@ const F_COND = chain('Joy Condensed', '"sans-serif-condensed",sans-serif'), F_CA
 const F_SERIF = chain('Joy Serif', 'serif'), F_MONO = chain('Joy Mono', 'monospace');
 /** Schrift je Spiel wie Theme.font in den Kotlin-Spielen (die Web-Spiele nennen nur Standardfamilien). */
 const NATIVE_FONT = {};
-for (const [font, keys] of [['bold ' + F_COND, 'endlessspirals eisenbahn blackhole earthlike skyflip'], ['italic bold ' + F_COND, 'monstertrucks'],
-  ['bold ' + F_CASUAL, 'cowscantswim jellyskyscraper planets spiritbreeze shakethebear dinoballs arcticpenguins rubberballz balloon flowerpower cakeworld bubblegarden'],
+for (const [font, keys] of [['bold ' + F_COND, 'endlessspirals eisenbahn paintsiege blackhole earthlike skyflip'], ['italic bold ' + F_COND, 'monstertrucks'],
+  ['bold ' + F_CASUAL, 'cowscantswim jellyskyscraper planets spiritbreeze shakethebear dinoballs arcticpenguins rubberballz balloon flowerpower cakeworld'],
   ['italic 900 ' + F_BLACK, 'haunteddisco'], ['900 ' + F_BLACK, 'volcanojump'], ['bold ' + F_SERIF, 'elephantday pizzarush piratecannons'], ['italic bold ' + F_SERIF, 'darkromance noiricecream'],
   ['bold ' + F_SANS, 'happyfuture'], ['bold ' + F_MONO, 'shaperunner pixelocean spacerun laserlabyrinth']]) for (const k of keys.split(' ')) NATIVE_FONT[k] = font;
 // SCHRIFT-END

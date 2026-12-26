@@ -1,5 +1,5 @@
 {
- "version": "4.0.4",
+ "version": "4.0.5",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -12,7 +12,8 @@
    "haunteddisco"
   ],
   "punkteBasis": {
-   "23": 100000000
+   "23": 100000000,
+   "29": 100000000
   },
   "reihenfolge": [
    "shaperunner",
@@ -39,12 +40,12 @@
    "haunteddisco",
    "cowscantswim",
    "eisenbahn",
-   "pizzarush",
+   "paintsiege",
    "volcanojump",
    "piratecannons",
    "pixelocean",
    "arcticpenguins",
-   "bubblegarden"
+   "pizzarush"
   ]
  },
  "files": [
@@ -96,7 +97,7 @@
   "thumbs/piratecannons.jpg",
   "thumbs/skyflip.jpg",
   "thumbs/arcticpenguins.jpg",
-  "thumbs/bubblegarden.jpg"
+  "thumbs/paintsiege.jpg"
  ],
  "games": [
   {
@@ -728,23 +729,23 @@
   },
   {
    "id": 29,
-   "key": "bubblegarden",
-   "title": "Bubble Garden",
-   "inspiredBy": "Puzzle Bobble (1994)",
-   "file": "games/bubblegarden.js",
-   "thumb": "thumbs/bubblegarden.jpg",
-   "portrait": false,
-   "howToDe": "Ziehe zum Zielen, lass los zum Schießen, drei gleiche Blüten platzen.",
-   "howToEn": "Drag to aim, release to shoot, three matching blossoms pop.",
+   "key": "paintsiege",
+   "title": "Paint Siege",
+   "inspiredBy": "Color Clash",
+   "file": "games/paintsiege.js",
+   "thumb": "thumbs/paintsiege.jpg",
+   "portrait": true,
+   "howToDe": "Zielen: übers Feld ziehen. Karten auf deine Farbe ziehen: Dosen schießen, Tore vermehren Kugeln.",
+   "howToEn": "Aim: drag across the board. Drag cards onto your color: cans shoot, gates multiply paintballs.",
    "theme": {
-    "bg": "#fff1f6",
-    "panel": "rgba(255,255,255,0.867)",
-    "text": "#5a3d6b",
-    "accent": "#ff7eb6",
-    "accent2": "#5cc79a",
+    "bg": "#22103a",
+    "panel": "rgba(66,30,112,0.8)",
+    "text": "#ffffff",
+    "accent": "#2fe8d8",
+    "accent2": "#ffd84a",
     "font": "bold sans-serif"
    },
-   "accent": "#ff7eb6",
+   "accent": "#2fe8d8",
    "font": "bold sans-serif"
   }
  ],
@@ -779,7 +780,7 @@
    "piratecannons",
    "skyflip",
    "arcticpenguins",
-   "bubblegarden"
+   "paintsiege"
   ],
   "en": [
    "shaperunner",
@@ -811,11 +812,11 @@
    "piratecannons",
    "skyflip",
    "arcticpenguins",
-   "bubblegarden"
+   "paintsiege"
   ]
  },
  "hashes": {
-  "index.html": "3e5c6e72c1eb4c4b",
+  "index.html": "5572b0a0eced72f8",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -864,7 +865,7 @@
   "thumbs/piratecannons.jpg": "62534173bc619960",
   "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
   "thumbs/arcticpenguins.jpg": "b3bdde120de14abc",
-  "thumbs/bubblegarden.jpg": "955bc1aaf97381b0",
+  "thumbs/paintsiege.jpg": "e41855f4f2cf94f8",
   "games/shaperunner.js": "e2ff97efe012120b",
   "games/flowerpower.js": "559a4e0dcd6b24ef",
   "games/earthlike.js": "ea7b6d1526c05d88",
@@ -894,6 +895,6 @@
   "games/piratecannons.js": "ae9012ac66fb7cae",
   "games/skyflip.js": "35cd89d70242428f",
   "games/arcticpenguins.js": "1b6926ee1ce042ac",
-  "games/bubblegarden.js": "23fdf39bfe2cf9c8"
+  "games/paintsiege.js": "119e5a1bb4f6c3ea"
  }
 }
