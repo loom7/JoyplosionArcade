@@ -201,6 +201,9 @@ function applyScores(j) {
 }
 const loadScores = m => call(m || 'scores').then(applyScores, e => console.error(e));
 const listOf = g => board.lists ? board.lists[g] || null : null;
+/** Zeitfahren: Das Spiel meldet voll − Millisekunden (höher = besser); wer nicht ankommt, meldet Promille der Strecke. Angezeigt wird die Zeit. */
+const zeitOf = g => byId[g] && byId[g].zeit || null;
+function wert(g, v) { const z = zeitOf(g); if (!z) return String(v); if (v < z.ab) return v > 0 ? Math.floor(v / 10) + ' %' : '–'; const h = Math.floor((z.voll - v) / 10), s = h % 6000; return Math.floor(h / 6000) + ':' + (s < 1000 ? '0' : '') + (s / 100).toFixed(2); }
 const topScore = g => { const l = listOf(g); return l && l.length ? l[0][1] : 0; };
 const rankOfOwn = g => { const l = listOf(g); return l ? l.findIndex(e => e[2]) + 1 : 0; };
 
@@ -235,7 +238,8 @@ const NO_SETTINGS = {};
 const settings = () => (manifest && manifest.settings) || NO_SETTINGS;
 /** Zeitfaktor der Spiele: je Sprachfassung mal je Spiel; 1 = normal, 0.95 = 5 % langsamer. Nur 0,5 bis 2 sind gültig. */
 function tempoOf(key) {
-  const s = settings(), a = s.tempo && +s.tempo[cfg.lang || 'standard'], b = s.tempoJeSpiel && +s.tempoJeSpiel[key], f = (a || 1) * (b || 1);
+  const s = settings(); if (s.tempoFest && s.tempoFest.indexOf(key) >= 0) return 1;      // Zeitfahren: überall gleich schnell, sonst wären Bestzeiten nicht vergleichbar
+  const a = s.tempo && +s.tempo[cfg.lang || 'standard'], b = s.tempoJeSpiel && +s.tempoJeSpiel[key], f = (a || 1) * (b || 1);
   return f >= 0.5 && f <= 2 ? f : 1;
 }
 /** Musikspiele: Das Lied läuft mit dem Zeitfaktor mit (gleiche Tonhöhe, anderes Tempo). Alle anderen Lieder bleiben unverändert. */
@@ -444,6 +448,8 @@ const host = {
   w: LONG, h: U, u: U, rnd,
   get time() { return roundTime; },
   get beat() { return beatNow; },
+  /** Bisheriger eigener Rekord in diesem Spiel (0 = keiner) */
+  get best() { return bests[gameIdx] || 0; },
   get score() { return score; },
   set score(v) { score = v; },
   addScore(n) { if (state === PLAY) score += n === undefined ? 1 : n; },
@@ -471,7 +477,7 @@ const F_SERIF = chain('Joy Serif', 'serif'), F_MONO = chain('Joy Mono', 'monospa
 const NATIVE_FONT = {};
 for (const [font, keys] of [['bold ' + F_COND, 'endlessspirals eisenbahn paintsiege blackhole earthlike skyflip'], ['italic bold ' + F_COND, 'monstertrucks'],
   ['bold ' + F_CASUAL, 'cowscantswim jellyskyscraper planets spiritbreeze shakethebear dinoballs arcticpenguins rubberballz balloon flowerpower cakeworld'],
-  ['italic 900 ' + F_BLACK, 'haunteddisco'], ['900 ' + F_BLACK, 'volcanojump'], ['bold ' + F_SERIF, 'elephantday pizzarush piratecannons'], ['italic bold ' + F_SERIF, 'darkromance noiricecream'],
+  ['italic 900 ' + F_BLACK, 'haunteddisco'], ['900 ' + F_BLACK, 'sunnyspeedway'], ['bold ' + F_SERIF, 'elephantday pizzarush piratecannons'], ['italic bold ' + F_SERIF, 'darkromance noiricecream'],
   ['bold ' + F_SANS, 'happyfuture'], ['bold ' + F_MONO, 'shaperunner pixelocean spacerun laserlabyrinth']]) for (const k of keys.split(' ')) NATIVE_FONT[k] = font;
 // SCHRIFT-END
 const nativeTheme = (key, th) => Object.assign({}, th, { font: NATIVE_FONT[key] || th.font });
@@ -941,8 +947,7 @@ function drawGame() {
   } else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
   fxDraw();
   ctx.restore();
-  const s = String(Math.trunc(score));
-  txt(s, cx + U * 0.005, U * 0.105, U * 0.085, withAlpha('#000000', 110), 'center', th.font); txt(s, cx, U * 0.1, U * 0.085, th.accent, 'center', th.font);
+  if (!zeitOf(gameIdx)) { const s = String(Math.trunc(score)); txt(s, cx + U * 0.005, U * 0.105, U * 0.085, withAlpha('#000000', 110), 'center', th.font); txt(s, cx, U * 0.1, U * 0.085, th.accent, 'center', th.font); }   // Zeitfahren zeigt seine Uhr selbst
   if (testRun) txt('TESTMODUS – zählt nicht', U * 0.04, U * 0.06, U * 0.03, WHITE, 'left', MONO); else drawTries(false);
 
   if (perf.show && (state === PLAY || state === OVER)) {
@@ -962,12 +967,13 @@ function drawGame() {
 function drawOver(th) {
   const w = host.w, h = host.h, cx = w / 2, f = th.font, g = gameIdx;
   dim(Math.min(1, overT * 2) * 150);
-  txt('GAME OVER', cx, h * 0.34, U * 0.11, th.accent2, 'center', f);
-  txt('Punkte: ' + score, cx, h * 0.46, U * 0.055, WHITE, 'center', f);
+  const z = zeitOf(g), ziel = z && score >= z.ab;
+  txt(z ? ziel ? 'IM ZIEL!' : 'ZEIT UM!' : 'GAME OVER', cx, h * 0.34, U * 0.11, th.accent2, 'center', f);
+  txt(z ? ziel ? 'Zeit: ' + wert(g, score) : 'Strecke geschafft: ' + wert(g, score) : 'Punkte: ' + score, cx, h * 0.46, U * 0.055, WHITE, 'center', f);
   if (newGlobal || newLocal) txt(newGlobal ? 'NEUER WELTREKORD!' : 'NEUER PERSÖNLICHER REKORD!', cx, h * 0.58, U * (newGlobal ? 0.075 : 0.06), withAlpha(th.accent, 255 * (0.6 + 0.4 * Math.sin(clock * 10))), 'center', f);
   const line = testRun ? 'Testlauf – wird nicht gewertet' : crashMsg ? crashMsg : !board.name ? 'Namen festlegen, um online mitzuspielen'
     : board.loading ? 'Rangliste wird aktualisiert …'
-    : rankOfOwn(g) > 0 ? 'Online-Platz ' + rankOfOwn(g) + ' · Dein Rekord ' + bests[g] : 'Dein Rekord: ' + bests[g];
+    : rankOfOwn(g) > 0 ? 'Online-Platz ' + rankOfOwn(g) + ' · Dein Rekord ' + wert(g, bests[g]) : 'Dein Rekord: ' + wert(g, bests[g]);
   txt(line, cx, h * 0.68, U * 0.035, WHITE, 'center', f);
   if (overT > 0.8) txt('Tippen für das Menü', cx, h * 0.78, U * 0.03, withAlpha(WHITE, 180), 'center', f);
 }
@@ -1037,7 +1043,7 @@ function drawTodayCard(ti, th) {
   txt(titleOf(ti), l, tb + U * 0.06, U * 0.05, th.accent, 'left', f);
   if (!e || e.inspiredBy) txt('nach ' + (e ? e.inspiredBy : ''), l, tb + U * 0.095, U * 0.024, th.text, 'left', f);
   let y = tb + U * 0.135; for (const t of wrap(howOf(ti), r - l, U * 0.026, f).slice(0, 3)) { txt(t, l, y, U * 0.026, th.text, 'left', f); y += U * 0.032; }
-  txt('Dein Rekord: ' + bests[ti], l, H * 0.68, U * 0.028, th.accent2, 'left', f);
+  txt((zeitOf(ti) ? 'Deine Bestzeit: ' : 'Dein Rekord: ') + wert(ti, bests[ti]), l, H * 0.68, U * 0.028, th.accent2, 'left', f);
   // Start-Knopf
   const s = START_BTN, left = triesLeft(), mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2;
   rr(s[0], s[1], s[2], s[3], U * 0.025); ctx.fillStyle = left > 0 ? withAlpha(th.accent, 255 * (0.85 + 0.15 * Math.sin(clock * 4))) : withAlpha('#888888', 160); ctx.fill();
@@ -1076,21 +1082,21 @@ function drawScoreList(th, g, title, header) {
   if (!n) txt(!list ? (board.loading ? 'Lade Rangliste …' : board.status || 'Keine Verbindung') : 'Noch keine Einträge – sei der Erste!', (l + r) / 2, (top + clipBottom) / 2, U * 0.03, th.text, 'center', f);
   else {
     ctx.save(); ctx.beginPath(); ctx.rect(l, clipTop, r - l, clipBottom - clipTop); ctx.clip();
-    for (let i = Math.max(0, Math.trunc(scroll / rowH) - 1), e = Math.min(n - 1, Math.trunc((scroll + viewH) / rowH) + 1); i <= e; i++) drawRow(th, l, r, top + i * rowH - scroll, rowH, i, list[i][0], list[i][1], !!list[i][2]);
+    for (let i = Math.max(0, Math.trunc(scroll / rowH) - 1), e = Math.min(n - 1, Math.trunc((scroll + viewH) / rowH) + 1); i <= e; i++) drawRow(th, l, r, top + i * rowH - scroll, rowH, i, list[i][0], list[i][1], !!list[i][2], g);
     ctx.restore();
   }
   if (pinTop || pinBottom) {
     const y = pinTop ? top : bot - rowH; ctx.fillStyle = th.panel; ctx.fillRect(l + U * 0.004, y, r - l - U * 0.008, rowH);
-    drawRow(th, l, r, y, rowH, own, board.name || 'DU (ohne Namen)', Math.max(bests[g], own >= 0 ? list[own][1] : 0), true);
+    drawRow(th, l, r, y, rowH, own, board.name || 'DU (ohne Namen)', Math.max(bests[g], own >= 0 ? list[own][1] : 0), true, g);
   }
 }
-function drawRow(th, l, r, y, rowH, idx, name, sc, own) {
+function drawRow(th, l, r, y, rowH, idx, name, sc, own, g) {
   if (own) { ctx.fillStyle = withAlpha(th.accent, 70); ctx.fillRect(l + U * 0.008, y + rowH * 0.08, r - l - U * 0.016, rowH * 0.84); }
   const medal = idx >= 0 && idx < 3, size = rowH * 0.55, ty = y + rowH * 0.7;
   if (medal) { ctx.fillStyle = MEDAL[idx]; ctx.beginPath(); ctx.arc(l + U * 0.032, y + rowH * 0.5, rowH * 0.28, 0, 6.2832); ctx.fill(); }
   txt(idx >= 0 ? String(idx + 1) : '–', l + U * 0.032, ty, size, medal ? '#000' : th.text, 'center', th.font);
   txt(name, l + U * 0.075, ty, size, th.text, 'left', th.font);
-  txt(String(sc), r - U * 0.03, ty, size, own ? th.accent : th.accent2, 'right', th.font);
+  txt(wert(g, sc), r - U * 0.03, ty, size, own ? th.accent : th.accent2, 'right', th.font);
 }
 function drawMedals(th) {
   const l = panelL(), r = panelR(), t = panelT(), b = panelB(), f = th.font, rowH = U * 0.05, col = [0.55, 0.66, 0.77].map(k => l + (r - l) * k), colP = r - U * 0.03;

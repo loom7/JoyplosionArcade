@@ -1,5 +1,5 @@
 {
- "version": "4.0.6",
+ "version": "4.0.7",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -8,11 +8,15 @@
    "en": 1
   },
   "tempoJeSpiel": {},
+  "tempoFest": [
+   "sunnyspeedway"
+  ],
   "musikFolgtTempo": [
    "haunteddisco"
   ],
   "punkteBasis": {
    "23": 100000000,
+   "25": 100000000,
    "29": 100000000
   },
   "reihenfolge": [
@@ -39,9 +43,9 @@
    "skyflip",
    "haunteddisco",
    "cowscantswim",
-   "eisenbahn",
+   "sunnyspeedway",
    "paintsiege",
-   "volcanojump",
+   "eisenbahn",
    "piratecannons",
    "pixelocean",
    "arcticpenguins",
@@ -93,7 +97,7 @@
   "thumbs/cowscantswim.jpg",
   "thumbs/eisenbahn.jpg",
   "thumbs/pizzarush.jpg",
-  "thumbs/volcanojump.jpg",
+  "thumbs/sunnyspeedway.jpg",
   "thumbs/piratecannons.jpg",
   "thumbs/skyflip.jpg",
   "thumbs/arcticpenguins.jpg",
@@ -642,24 +646,28 @@
   },
   {
    "id": 25,
-   "key": "volcanojump",
-   "title": "Volcano Jump",
-   "inspiredBy": "Doodle Jump (2009)",
-   "file": "games/volcanojump.js",
-   "thumb": "thumbs/volcanojump.jpg",
-   "portrait": false,
-   "howToDe": "Halte links oder rechts, um zu lenken – spring immer höher, die Lava steigt!",
-   "howToEn": "Hold left or right to steer – jump ever higher, the lava is rising!",
-   "theme": {
-    "bg": "#1a0a06",
-    "panel": "rgba(42,18,10,0.8)",
-    "text": "#ffe6cc",
-    "accent": "#ff7a1a",
-    "accent2": "#ffd23f",
-    "font": "900 sans-serif"
+   "key": "sunnyspeedway",
+   "title": "Sunny Speedway",
+   "inspiredBy": "TrackMania",
+   "zeit": {
+    "voll": 600000,
+    "ab": 479000
    },
-   "accent": "#ff7a1a",
-   "font": "900 sans-serif"
+   "file": "games/sunnyspeedway.js",
+   "thumb": "thumbs/sunnyspeedway.jpg",
+   "portrait": false,
+   "howToDe": "Gas gibt das Auto selbst. Links oder rechts drücken: lenken, beide Seiten: bremsen. Fahr die Bestzeit!",
+   "howToEn": "The car accelerates by itself. Press left or right to steer, both sides to brake. Beat the best time!",
+   "theme": {
+    "bg": "#2f7fa8",
+    "panel": "rgba(24,74,104,0.85)",
+    "text": "#ffffff",
+    "accent": "#ffe14a",
+    "accent2": "#ff9fb4",
+    "font": "bold sans-serif"
+   },
+   "accent": "#ffe14a",
+   "font": "bold sans-serif"
   },
   {
    "id": 26,
@@ -776,7 +784,7 @@
    "cowscantswim",
    "eisenbahn",
    "pizzarush",
-   "volcanojump",
+   "sunnyspeedway",
    "piratecannons",
    "skyflip",
    "arcticpenguins",
@@ -808,7 +816,7 @@
    "cowscantswim",
    "eisenbahn",
    "pizzarush",
-   "volcanojump",
+   "sunnyspeedway",
    "piratecannons",
    "skyflip",
    "arcticpenguins",
@@ -816,7 +824,7 @@
   ]
  },
  "hashes": {
-  "index.html": "5572b0a0eced72f8",
+  "index.html": "3600fd55b4d97306",
   "audio.js": "ebabc2770d6bd6c6",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
@@ -861,7 +869,7 @@
   "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
   "thumbs/eisenbahn.jpg": "9b46c1a62ac47160",
   "thumbs/pizzarush.jpg": "b11fa2f7151cb1f3",
-  "thumbs/volcanojump.jpg": "f2e0ea665516533c",
+  "thumbs/sunnyspeedway.jpg": "7fb925605e891276",
   "thumbs/piratecannons.jpg": "62534173bc619960",
   "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
   "thumbs/arcticpenguins.jpg": "b3bdde120de14abc",
@@ -891,7 +899,7 @@
   "games/cowscantswim.js": "9622f4a3e11705a3",
   "games/eisenbahn.js": "fd5c5fe277516280",
   "games/pizzarush.js": "b15f6a5d18d32bb9",
-  "games/volcanojump.js": "e32a6e8d803da6a8",
+  "games/sunnyspeedway.js": "1d83f17639f4e88f",
   "games/piratecannons.js": "ae9012ac66fb7cae",
   "games/skyflip.js": "35cd89d70242428f",
   "games/arcticpenguins.js": "1b6926ee1ce042ac",
