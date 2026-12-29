@@ -1,0 +1,9 @@
+Pixel Ocean, am 29.12.2026 aus Joyplosion Arcade genommen (Platz 28, Spielnummer 20; Nachfolger Sugar Dive).
+
+web/      Web-Fassung (zuletzt online in Inhalt 4.0.10)
+nativ/    ursprüngliche Kotlin-Fassung (liegt auch unter native-app/)
+saetze/   Vorlesesätze deutsch und englisch
+bot/      Test-Bot für harness.js, falls vorhanden
+
+Wieder einsetzen: web/pixelocean.js nach games/, die Sätze nach content/sentences/<sprache>/ legen und den
+Schlüssel "pixelocean" in settings.json → reihenfolge eintragen. Die Spielnummer muss frei sein.
