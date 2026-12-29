@@ -1,5 +1,5 @@
 {
- "version": "4.0.10",
+ "version": "4.0.11",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -15,6 +15,7 @@
    "haunteddisco"
   ],
   "punkteBasis": {
+   "20": 100000000,
    "23": 100000000,
    "24": 100000000,
    "25": 100000000,
@@ -25,7 +26,7 @@
    "shaperunner",
    "flowerpower",
    "earthlike",
-   "happyfuture",
+   "darkromance",
    "piratecannons",
    "spiritbreeze",
    "elephantday",
@@ -49,8 +50,8 @@
    "midnightairmail",
    "eisenbahn",
    "arcticpenguins",
-   "pixelocean",
-   "darkromance",
+   "happyfuture",
+   "sugardive",
    "paintsiege"
   ]
  },
@@ -94,7 +95,7 @@
   "thumbs/dinoballs.jpg",
   "thumbs/shakethebear.jpg",
   "thumbs/endlessspirals.jpg",
-  "thumbs/pixelocean.jpg",
+  "thumbs/sugardive.jpg",
   "thumbs/haunteddisco.jpg",
   "thumbs/cowscantswim.jpg",
   "thumbs/eisenbahn.jpg",
@@ -540,25 +541,25 @@
   },
   {
    "id": 20,
-   "key": "pixelocean",
-   "title": "Pixel Ocean",
-   "inspiredBy": "Space Invaders (1978)",
-   "file": "games/pixelocean.js",
-   "thumb": "thumbs/pixelocean.jpg",
+   "key": "sugardive",
+   "title": "Sugar Dive",
+   "inspiredBy": "",
+   "file": "games/sugardive.js",
+   "thumb": "thumbs/sugardive.jpg",
    "portrait": false,
-   "howToDe": "Ziehe das U-Boot nach links und rechts, es feuert von selbst. Tippen feuert sofort.",
-   "howToEn": "Drag the submarine left and right, it fires on its own. Tap to fire at once.",
+   "howToDe": "Finger ziehen: Der Keksmann folgt sofort. Flieg durch die Donuts, meide Rot-Weiß und Schoko!",
+   "howToEn": "Drag your finger, the cookie man follows. Fly through donuts, avoid red-white and chocolate!",
    "theme": {
-    "bg": "#02133b",
-    "panel": "rgba(2,54,114,0.8)",
-    "text": "#cff6ff",
-    "accent": "#16f7d8",
-    "accent2": "#ff66ae",
-    "font": "bold monospace",
+    "bg": "#4a1f4c",
+    "panel": "rgba(122,48,96,0.82)",
+    "text": "#fff6fa",
+    "accent": "#ffe27a",
+    "accent2": "#ff9cc0",
+    "font": "bold sans-serif",
     "kasten": true
    },
-   "accent": "#3bf0d6",
-   "font": "bold monospace"
+   "accent": "#ffe27a",
+   "font": "bold sans-serif"
   },
   {
    "id": 21,
@@ -781,7 +782,7 @@
    "dinoballs",
    "shakethebear",
    "endlessspirals",
-   "pixelocean",
+   "sugardive",
    "haunteddisco",
    "cowscantswim",
    "eisenbahn",
@@ -813,7 +814,7 @@
    "dinoballs",
    "shakethebear",
    "endlessspirals",
-   "pixelocean",
+   "sugardive",
    "haunteddisco",
    "cowscantswim",
    "eisenbahn",
@@ -826,8 +827,8 @@
   ]
  },
  "hashes": {
-  "index.html": "49e6248a79fbbb73",
-  "audio.js": "ebabc2770d6bd6c6",
+  "index.html": "72ef117ed7059293",
+  "audio.js": "5c663cf98659d86e",
   "special.js": "df2741b35eb89ac2",
   "cheer_global.wav": "b6f950f8427314d9",
   "fonts/LICENSES.txt": "23bc1a54fa58dad1",
@@ -866,7 +867,7 @@
   "thumbs/dinoballs.jpg": "17b84baec97f2849",
   "thumbs/shakethebear.jpg": "875752de6851129f",
   "thumbs/endlessspirals.jpg": "fb7de246c26c3772",
-  "thumbs/pixelocean.jpg": "9b092ef6ebb17405",
+  "thumbs/sugardive.jpg": "b42aeda56ef2bf20",
   "thumbs/haunteddisco.jpg": "ca644e6d50f09363",
   "thumbs/cowscantswim.jpg": "db2fb2e61c2879ba",
   "thumbs/eisenbahn.jpg": "9b46c1a62ac47160",
@@ -896,7 +897,7 @@
   "games/dinoballs.js": "282bdbed441d2f33",
   "games/shakethebear.js": "2dcf87dea1a311bb",
   "games/endlessspirals.js": "f64e753fc0dc0ebd",
-  "games/pixelocean.js": "fae90b6b40dfb2e8",
+  "games/sugardive.js": "a61f42030cdb9c4a",
   "games/haunteddisco.js": "d475efc96023a98d",
   "games/cowscantswim.js": "9622f4a3e11705a3",
   "games/eisenbahn.js": "fd5c5fe277516280",

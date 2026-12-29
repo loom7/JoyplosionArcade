@@ -283,7 +283,7 @@
   let ac = null, master = null, musicVol = null, sfxVol = null, noiseBuf = null, waveCache = {};
   let volMusic = 1, volSfx = 1, paused = false, pauseAt = 0;
   let session = null, timer = null;
-  const sfxCache = new WeakMap(), sfxLive = [];
+  const sfxCache = new WeakMap(), sfxData = new WeakMap(), sfxLive = [];
 
   const clock = () => (root.performance && root.performance.now ? root.performance.now() : Date.now()) / 1000;
   const now = () => ac ? ac.currentTime : (paused ? pauseAt : clock());
@@ -636,7 +636,7 @@
       if (!ac || !d || paused || !(d.dur > 0)) return;
       let buf = sfxCache.get(d);
       if (!buf) {
-        const data = renderSfx(d);
+        const data = sfxData.get(d) || renderSfx(d); sfxData.delete(d);
         buf = ac.createBuffer(1, data.length, SR);
         buf.getChannelData(0).set(data);
         sfxCache.set(d, buf);
@@ -646,6 +646,12 @@
       src.buffer = buf; src.connect(sfxVol);
       src.onended = () => { src.disconnect(); const i = sfxLive.indexOf(src); if (i >= 0) sfxLive.splice(i, 1); };
       sfxLive.push(src); src.start();
+    },
+    /** Klänge vorab berechnen, damit der erste Einsatz im Spiel nicht ruckelt; einer je Zeitscheibe */
+    prepare(list) {
+      const todo = (list || []).filter(d => d && d.dur > 0 && !sfxCache.has(d) && !sfxData.has(d));
+      const step = () => { const d = todo.shift(); if (!d) return; if (!sfxData.has(d) && !sfxCache.has(d)) sfxData.set(d, renderSfx(d)); setTimeout(step, 20); };
+      if (todo.length) setTimeout(step, 0);
     },
     setVolume(music, sfx) {
       if (music >= 0) { volMusic = +music; if (musicVol) musicVol.gain.value = volMusic; }
