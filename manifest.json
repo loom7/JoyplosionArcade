@@ -1,5 +1,5 @@
 {
- "version": "4.0.11",
+ "version": "4.0.12",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -897,7 +897,7 @@
   "games/dinoballs.js": "282bdbed441d2f33",
   "games/shakethebear.js": "2dcf87dea1a311bb",
   "games/endlessspirals.js": "f64e753fc0dc0ebd",
-  "games/sugardive.js": "a61f42030cdb9c4a",
+  "games/sugardive.js": "9e1810031b3d52fd",
   "games/haunteddisco.js": "d475efc96023a98d",
   "games/cowscantswim.js": "9622f4a3e11705a3",
   "games/eisenbahn.js": "fd5c5fe277516280",
