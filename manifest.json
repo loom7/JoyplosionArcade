@@ -1,5 +1,5 @@
 {
- "version": "4.0.14",
+ "version": "4.0.15",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -860,7 +860,7 @@
   "thumbs/blackhole.jpg": "1d4fde2bf5df04b9",
   "thumbs/monstertrucks.jpg": "0871c0a9932b7cef",
   "thumbs/laserlabyrinth.jpg": "a1bcddba98d598c7",
-  "thumbs/cakeworld.jpg": "97962eff78cf1554",
+  "thumbs/cakeworld.jpg": "36e3e6d535bb86f8",
   "thumbs/balloon.jpg": "c19842779d4feeb1",
   "thumbs/jellyskyscraper.jpg": "7f821feca7b6827e",
   "thumbs/rubberballz.jpg": "0d947fc3bcd22210",
@@ -890,7 +890,7 @@
   "games/blackhole.js": "1e5d5cf5ceacc0d7",
   "games/monstertrucks.js": "b1997ab7c6d0bcd5",
   "games/laserlabyrinth.js": "8f2ec0d52942ff8f",
-  "games/cakeworld.js": "bea14fd8824fc521",
+  "games/cakeworld.js": "4cb2907163c9c086",
   "games/balloon.js": "2fa647b50ab3fd34",
   "games/jellyskyscraper.js": "ebebf1a828fa7733",
   "games/rubberballz.js": "182f0325c954cab6",
