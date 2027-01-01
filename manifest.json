@@ -1,5 +1,5 @@
 {
- "version": "4.0.15",
+ "version": "4.0.16",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -115,8 +115,8 @@
    "file": "games/shaperunner.js",
    "thumb": "thumbs/shaperunner.jpg",
    "portrait": false,
-   "howToDe": "Tippen = springen, halten = höher, zweimal = Doppelsprung.",
-   "howToEn": "Tap to jump, hold to jump higher, tap twice to double jump.",
+   "howToDe": "Tippen: springen, halten: höher. Zweimal: Doppelsprung.",
+   "howToEn": "Tap: jump, hold: higher. Tap twice: double jump.",
    "theme": {
     "bg": "#0b0221",
     "panel": "rgba(10,4,32,0.8784313725490196)",
@@ -847,7 +847,7 @@
   "fonts/serif-700i.woff2": "64f4451a93cc7e5d",
   "fonts/symbols-400.woff2": "333495a84d7204ef",
   "fonts/symbols2-400.woff2": "2378f33c1cf66b0f",
-  "thumbs/shaperunner.jpg": "58f1e5b933287d5a",
+  "thumbs/shaperunner.jpg": "5f29d052ac8c3022",
   "thumbs/flowerpower.jpg": "8642f98a0d627bb3",
   "thumbs/earthlike.jpg": "d82bfe0b9f8c8de0",
   "thumbs/happyfuture.jpg": "d2da1f0497ff86f5",
@@ -877,7 +877,7 @@
   "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
   "thumbs/arcticpenguins.jpg": "96814a31a47884ab",
   "thumbs/paintsiege.jpg": "e41855f4f2cf94f8",
-  "games/shaperunner.js": "e2ff97efe012120b",
+  "games/shaperunner.js": "5a400f0987742645",
   "games/flowerpower.js": "559a4e0dcd6b24ef",
   "games/earthlike.js": "ea7b6d1526c05d88",
   "games/happyfuture.js": "e89bc42ed702fe63",
