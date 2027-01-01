@@ -1,5 +1,5 @@
 {
- "version": "4.0.13",
+ "version": "4.0.14",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -890,7 +890,7 @@
   "games/blackhole.js": "1e5d5cf5ceacc0d7",
   "games/monstertrucks.js": "b1997ab7c6d0bcd5",
   "games/laserlabyrinth.js": "8f2ec0d52942ff8f",
-  "games/cakeworld.js": "aea5451eb73857c0",
+  "games/cakeworld.js": "bea14fd8824fc521",
   "games/balloon.js": "2fa647b50ab3fd34",
   "games/jellyskyscraper.js": "ebebf1a828fa7733",
   "games/rubberballz.js": "182f0325c954cab6",

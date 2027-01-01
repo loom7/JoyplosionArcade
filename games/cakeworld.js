@@ -14,7 +14,7 @@
 
   // ---------- Ablauf ----------
   const END = 42.5, LAST = 41.75, FINALE = 32.3;
-  const cakes = Array.from({ length: 110 }, () => ({ on: false, t: 0, v: 0, r: 1, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, m: 0, age: 0, p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, free: false, seen: false, zap: 0 }));
+  const cakes = Array.from({ length: 110 }, () => ({ on: false, t: 0, v: 0, r: 1, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, m: 0, age: 0, p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, free: false, seen: false, zap: 0, hot: 0, calm: 0 }));
   const halves = Array.from({ length: 120 }, () => ({ on: false, t: 0, v: 0, r: 1, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, q: 0, s: 0, age: 0 })); let halfI = 0;
   const bits = Array.from({ length: 320 }, () => ({ t: 0, x: 0, y: 0, vx: 0, vy: 0, z: 1, c: 0 })); let bitI = 0;
   const splats = Array.from({ length: 34 }, () => ({ t: 0, x: 0, y: 0, z: 1, a: 0, c: 0 })); let splatI = 0;
@@ -24,15 +24,15 @@
   const bigs = Array.from({ length: 3 }, () => ({ on: false, x: 0, y: 0, ty: 0, r: 1, art: 0, age: 0, hang: 0, cuts: 0, need: 1, base: 0, burnt: 0, fuse: 0, wob: 0, lines: Array.from({ length: 26 }, () => ({ a: 0, o: 0 })), cool: 0, last: false }));
   const FN = 10, TN = 18, fing = Array.from({ length: FN }, () => ({ on: false, x: 0, y: 0, acc: 0, n: 0, h: 0, tx: new Float32Array(TN), ty: new Float32Array(TN), tt: new Float32Array(TN) }));
   const plan = []; let planI = 0;
-  let T = 0, clock = 0, over = false, dead = 0, lives = 3, heat = 0, mult = 1, multPop = 0, heartPop = 0, combo = 0, comboT = 0, comboX = 0, comboY = 0, comboPop = 0, slowT = 0, boom = 0, speed = 1, flash = 0, flashC = 0, rays = 0, rayX = 0, rayY = 0, ice = 0, zoom = 0, night = 0, cutSfx = 0, swoosh = 0, missGlow = 0, lastTick = 0, hype = 0, stars = 0, safe = 0;
-  const stat = { cut: 0, miss: 0, burnt: 0, big: 0, maxCombo: 0, bonus: 0, sent: 0 };
+  let T = 0, clock = 0, over = false, dead = 0, lives = 3, heat = 0, mult = 1, multPop = 0, heartPop = 0, combo = 0, comboT = 0, comboX = 0, comboY = 0, comboPop = 0, slowT = 0, boom = 0, speed = 1, flash = 0, flashC = 0, rays = 0, rayX = 0, rayY = 0, ice = 0, zoom = 0, night = 0, cutSfx = 0, swoosh = 0, missGlow = 0, lastTick = 0, hype = 0, stars = 0, safe = 0, ember = 0;
+  const stat = { cut: 0, miss: 0, burnt: 0, big: 0, maxCombo: 0, bonus: 0, sent: 0, bounce: 0 };
   const R0 = () => host.rnd.nextFloat(), R1 = () => R0() * 2 - 1, RI = n => host.rnd.nextInt(n), G = 1.75 * U;
-  const LEVEL = [0, 14, 36, 66, 104];
+  const GAP = 175, LEVEL = [0, 14, 36, 66, 104];
 
   const at = (t, fn, a, b) => plan.push({ t, fn, a, b });
   function reset() {
     host = game.host; for (const L of [cakes, halves, bigs]) for (const o of L) o.on = false; for (const L of [bits, splats, slashes, smoke]) for (const o of L) o.t = 0; for (const o of waves) o.t = 9; for (const f of fing) { f.on = false; f.n = 0; }
-    T = clock = 0; over = false; dead = 0; lives = 3; heat = 0; mult = 1; multPop = heartPop = combo = comboT = comboPop = slowT = boom = flash = rays = ice = zoom = night = cutSfx = swoosh = missGlow = lastTick = hype = stars = safe = 0; speed = 1;
+    T = clock = 0; over = false; dead = 0; lives = 3; heat = 0; mult = 1; multPop = heartPop = combo = comboT = comboPop = slowT = boom = flash = rays = ice = zoom = night = cutSfx = swoosh = missGlow = lastTick = hype = stars = safe = ember = 0; speed = 1;
     for (const k in stat) stat[k] = 0;
     plan.length = 0; planI = 0;
     at(0.35, toss, 1); at(1.15, toss, 2); at(2.15, toss, 3); at(3.35, fan, 5);
@@ -42,7 +42,7 @@
   }
 
   // ---------- Kuchen ins Spiel bringen ----------
-  function put(t, x, y, m, k) { let o = null; for (const q of cakes) if (!q.on) { o = q; break; } if (!o) return null; o.on = true; o.t = t; o.v = RI(VARS[t]); o.r = RAD0[t] * (k || 1); o.x = x; o.y = y; o.vx = o.vy = 0; o.a = R1() * 20; o.va = (R0() < 0.5 ? -1 : 1) * (25 + R0() * 90); o.m = m; o.age = 0; o.free = false; o.seen = false; o.zap = 0; if (t !== BURNT) stat.sent++; return o; }
+  function put(t, x, y, m, k) { let o = null; for (const q of cakes) if (!q.on) { o = q; break; } if (!o) return null; o.on = true; o.t = t; o.v = RI(VARS[t]); o.r = RAD0[t] * (k || 1); o.x = x; o.y = y; o.vx = o.vy = 0; o.a = R1() * 20; o.va = (R0() < 0.5 ? -1 : 1) * (25 + R0() * 90); o.m = m; o.age = 0; o.free = false; o.seen = false; o.zap = 0; o.hot = t === BURNT && T < ember ? 2 : 0; o.calm = 0; if (t !== BURNT) stat.sent++; return o; }
   const any = () => RI(6);
   function throwUp(t, x, peak, tx, k) { const o = put(t, x, H + 90, 0, k); if (!o) return o; o.vy = -Math.sqrt(2 * G * (o.y - peak)); o.vx = (tx - x) / (-o.vy / G); return o; }
   const later = (d, fn) => { const q = { t: T + d, fn }; let i = planI; while (i < plan.length && plan[i].t <= q.t) i++; plan.splice(i, 0, q); };
@@ -80,8 +80,10 @@
   }
   /** Cakeplosion: je mehr Schnitte, desto mehr Kuchen; sie schweben kurz über das ganze Bild und fallen dann */
   function explode(b) {
-    b.on = false; const full = b.cuts >= b.need, small = b.r < 150, n = Math.round(b.base + b.cuts * (b.last ? 1.25 : small ? 1 : 1)), A = small ? 330 : 690, B = small ? 210 : 265, off = R0() * TAU, k = b.last ? 0.78 : 0.86;
-    for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.7) / n), a = off + i * 2.39996, t = i < b.burnt ? BURNT : full && (i === n - 1 || b.last && i >= n - 4) ? GOLD : any(), o = put(t, b.x, b.y, 1, t === BURNT ? 0.9 : k); if (!o) break; o.p0 = b.x; o.p1 = b.y; o.p2 = clamp(b.x + Math.cos(a) * A * q + R1() * 22, 75, W - 75); o.p3 = clamp((small ? b.y : H * 0.5) + Math.sin(a) * B * q + R1() * 18, H * 0.16, H * 0.88); o.p4 = 0.55 + R0() * 0.35 + (b.last ? 0.25 : 0); o.va *= 2; }
+    b.on = false; const full = b.cuts >= b.need, small = b.r < 150, n = Math.round(b.base + b.cuts * (b.last ? 1.25 : small ? 1 : 1)), A = small ? 330 : 690, B = small ? 210 : 265, off = R0() * TAU, bad = [], k = b.last ? 0.78 : 0.86;
+    for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.7) / n), a = off + i * 2.39996, t = i < b.burnt ? BURNT : full && (i === n - 1 || b.last && i >= n - 4) ? GOLD : any(), o = put(t, b.x, b.y, 1, t === BURNT ? 0.9 : k); if (!o) break; o.p0 = b.x; o.p1 = b.y; o.p2 = clamp(b.x + Math.cos(a) * A * q + R1() * 22, 75, W - 75); o.p3 = clamp((small ? b.y : H * 0.5) + Math.sin(a) * B * q + R1() * 18, H * 0.16, H * 0.88); o.p4 = 0.55 + R0() * 0.35 + (b.last ? 0.25 : 0); o.va *= 2;
+      if (i < b.burnt) { const w = off + i / b.burnt * TAU; o.p2 = clamp(b.x + Math.cos(w) * A * 0.98, 90, W - 90); o.p3 = clamp((small ? b.y : H * 0.5) + Math.sin(w) * B * 0.98, H * 0.2, H * 0.84); o.p4 = 0.5; bad.push(o); }
+      else for (const z of bad) { const dx = o.p2 - z.p2, dy = o.p3 - z.p3, d = Math.hypot(dx, dy) || 1; if (d < GAP) { o.p2 = clamp(z.p2 + dx / d * GAP, 60, W - 60); o.p3 = clamp(z.p3 + dy / d * GAP, H * 0.14, H * 0.9); } } }
     for (let i = 0; i < (small ? 24 : 70); i++) { const a = R0() * TAU, s = 300 + R0() * (small ? 700 : 1300); bit(b.x, b.y, Math.cos(a) * s, Math.sin(a) * s - 200, 0.7 + R0() * 1.3, RI(12), 1.1); } for (let i = 0; i < (small ? 3 : 9); i++) splat(b.x + R1() * b.r * 3.2, b.y + R1() * b.r * 1.5, 1.2 + R0() * 1.2, [0, 5, 3, 1][i % 4]);
     wave(b.x, b.y, small ? 0.8 : 1.7); rays = small ? Math.max(rays, 0.5) : 1; rayX = b.x; rayY = b.y; flash = small ? 0.3 : 0.6; flashC = 0; host.shake(small ? 0.55 : 1); host.sfx(small ? 18 : 17); boom = small ? Math.max(boom, 0.35) : 1;
     if (small) for (const o of bigs) if (o.on && o.age > 0.5 && !o.fuse) { o.cuts++; o.wob = 1; if (o.cuts >= o.need) o.fuse = 0.28; }
@@ -96,8 +98,9 @@
   function gain(n) { heat = Math.min(125, heat + n); let m = 1; while (m < 5 && heat >= LEVEL[m]) m++; if (m > mult) { multPop = 1; host.sfx(6); } mult = m; }
   function drop(n) { heat = Math.max(0, heat - n); let m = 1; while (m < 5 && heat >= LEVEL[m]) m++; if (m < mult) multPop = -1; mult = m; }
   function cut(o, ang) {
-    o.on = false; const t = o.t;
-    if (t === BURNT) { stat.burnt++; lives--; heartPop = 1; combo = 0; safe = 0.7; drop(Math.max(8, heat - LEVEL[Math.max(0, mult - 2)])); flash = 0.4; flashC = 1; host.shake(0.9); host.sfx(4); puff(o.x, o.y, 22, 1.25); for (let i = 0; i < 14; i++) { const a = R0() * TAU, s = 200 + R0() * 600; bit(o.x, o.y, Math.cos(a) * s, Math.sin(a) * s, 0.8, i % 2 ? 9 : 11, 1); } if (lives <= 0) die(); return; }
+    const t = o.t; if (t !== BURNT || o.hot) o.on = false;
+    if (t === BURNT && !o.hot) { bounce(o, ang); return; }
+    if (t === BURNT) { stat.burnt++; lives--; heartPop = 1; combo = 0; safe = 1; drop(Math.max(8, heat - LEVEL[Math.max(0, mult - 2)])); flash = 0.4; flashC = 1; host.shake(0.9); host.sfx(4); puff(o.x, o.y, 12, 0.9); for (let i = 0; i < 14; i++) { const a = R0() * TAU, s = 200 + R0() * 600; bit(o.x, o.y, Math.cos(a) * s, Math.sin(a) * s, 0.8, i % 2 ? 9 : 11, 1); } if (lives <= 0) die(); return; }
     stat.cut++; gain(1); host.addScore((t === GOLD ? 50 : 10) * mult); const c = SPLAT[t][o.v % SPLAT[t].length];
     slash(o.x, o.y, ang, o.r * 3.6); const many = combo > 8 ? 5 : 9; for (let i = 0; i < many; i++) { const a = ang + R1() * 0.9 + (i % 2 ? PI : 0), s = 140 + R0() * 520; bit(o.x, o.y, Math.cos(a) * s + o.vx * 0.3, Math.sin(a) * s - 120, 0.45 + R0() * 0.5, i % 3 ? c : (c + i) % 12, 0.8); } splat(o.x, o.y, o.r / 62 * (0.8 + R0() * 0.5), c);
     // Schnitt entlang der nächstgelegenen Achse des Kuchens: Hälften sind Ausschnitte desselben Bildes
@@ -108,6 +111,13 @@
     else if (t === ICE) { slowT = 2.6; host.sfx(8); wave(o.x, o.y, 1.1); flash = 0.35; flashC = 2; }
     else if (t === ROCKET) { host.sfx(9); wave(o.x, o.y, 1.4); rays = 0.8; rayX = o.x; rayY = o.y; flash = 0.45; flashC = 0; stars = 1; let k = 0; for (const p of cakes) if (p.on && !p.zap && p.y < H + 20) p.zap = 0.05 + 0.045 * k++; }
     else if (clock - cutSfx > 0.034) { cutSfx = clock; host.sfx([1, 2, 3, 19, 20, 21][Math.min(5, fl((combo - 1) / 2))]); }
+  }
+  /** Harte Kruste: der erste Treffer prallt ab. Der Verbrannte fliegt quer aus der Wischbahn, glüht auf und ist ab dann scharf. */
+  function bounce(o, ang) {
+    stat.bounce++; drop(5); const nx = -Math.sin(ang), ny = Math.cos(ang), side = nx * (o.x - W / 2) + ny * (o.y - H / 2) >= 0 ? 1 : -1; o.hot = 1; o.calm = 0.3; o.m = 0; o.free = true; o.vx = nx * side * 300 + Math.cos(ang) * 120; o.vy = Math.min(-450, ny * side * 160 - 760); o.va = (o.vx > 0 ? 1 : -1) * 420;
+    ember = T + 3;   // Glut springt 3 s lang auf alle anderen Verbrannten über: der erste Fehler warnt, der zweite kostet
+    for (const p of cakes) if (p.on && p.t === BURNT && !p.hot) { p.hot = 2; p.calm = Math.max(p.calm, 0.35); for (let i = 1; i < 9; i++) { const k = i / 9; bit(lerp(o.x, p.x, k), lerp(o.y, p.y, k), (p.x - o.x) * 1.2, (p.y - o.y) * 1.2 - 60, 0.35 + 0.3 * k, i % 2 ? 11 : 8, 0.7); } }
+    endCombo(); host.sfx(26); host.shake(0.25); wave(o.x, o.y, 0.28); for (let i = 0; i < 12; i++) { const a = R0() * TAU, s = 220 + R0() * 480; bit(o.x, o.y, Math.cos(a) * s, Math.sin(a) * s - 80, 0.4 + R0() * 0.3, i % 3 ? 11 : 8, 0.55); }
   }
   function endCombo() { if (combo >= 3) { const b = Math.round(combo * Math.min(combo, 25) * 0.3) * 5; stat.bonus += b; host.addScore(b); host.popup(clamp(comboX, 120, W - 120), clamp(comboY - 70, 130, H - 60), "+" + b, "#ff3d8f"); if (combo >= 5) { host.sfx(10); wave(comboX, comboY, 0.5); } } combo = 0; }
   function die() { dead = 1.3; endCombo(); host.sfx(22); }
@@ -129,10 +139,10 @@
     }
     zoom += (z - zoom) * Math.min(1, dt * 5);
     for (const o of cakes) if (o.on) {
-      const x0 = o.x, y0 = o.y; o.age += sd; o.a += o.va * sd; let gone = false;
+      const x0 = o.x, y0 = o.y; o.age += sd; o.a += o.va * sd; o.calm = Math.max(0, o.calm - dt); if (o.hot === 2 && T > ember) o.hot = 0; let gone = false;
       if (o.zap > 0) { o.zap -= dt; if (o.zap <= 0) { if (o.t === BURNT) { o.on = false; puff(o.x, o.y, 5, 0.6); } else cut(o, R0() * PI); continue; } }
       switch (o.m) {
-        case 0: o.vy += G * sd; o.x += o.vx * sd; o.y += o.vy * sd; gone = o.vy > 0 && o.y > H + o.r * 1.3; break;
+        case 0: o.vy += G * sd; o.x += o.vx * sd; o.y += o.vy * sd; if (o.hot === 1) { if (o.y < 62 && o.vy < 0) { o.y = 62; o.vy *= -0.15; } if (o.x < 70 && o.vx < 0 || o.x > W - 70 && o.vx > 0) o.vx *= -0.7; } gone = o.vy > 0 && o.y > H + o.r * 1.3; break;
         case 1: { const k = 1 - Math.exp(-o.age * 5.5); o.x = lerp(o.p0, o.p2, k); o.y = lerp(o.p1, o.p3, k) + Math.sin(o.age * 3 + o.p2) * 5; if (o.age > o.p4) { o.m = 0; o.vx = (o.p2 - W / 2) * 0.12; o.vy = -60; o.free = true; } break; }
         case 2: { const q = o.p0 + o.age * 0.5, X = -0.08 + 1.16 * q; o.x = (o.p1 > 0 ? X : 1 - X) * W; o.y = H * (0.5 + o.p4 * Math.sin(q * o.p2 * TAU + o.p3)); gone = X > 1.1; break; }
         case 3: { const t = o.age * 0.85; o.p3 += o.p4 * sd; o.x = o.p0 + o.p5 * t + Math.cos(o.p3) * o.p2; const cy = H + 190 + o.p1 * t + G * 0.36 * t * t; o.y = cy + Math.sin(o.p3) * o.p2; gone = t > 1 && cy > H + 260; break; }
@@ -141,6 +151,7 @@
       if (o.m && sd > 0) { o.vx = (o.x - x0) / sd; o.vy = (o.y - y0) / sd; if (Math.abs(o.vx) > 1500) o.vx = 0; if (Math.abs(o.vy) > 1500) o.vy = 0; }
       if (gone) { o.on = false; if (o.t !== BURNT) { stat.miss++; if (!o.free) { drop(2); missGlow = 1; if (clock - swoosh > 0.1) { swoosh = clock; host.sfx(23); } } } }
     }
+    for (const b of cakes) if (b.on && b.t === BURNT) for (const o of cakes) if (o.on && o.t !== BURNT && o.m === 0) { const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < GAP) { const k = (GAP - d) / GAP * 420 * sd / d; o.x += dx * k; o.y += dy * k; if (b.m === 0) { b.x -= dx * k * 0.6; b.y -= dy * k * 0.6; } } }
     fx(dt, sd); if (combo > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
     // Schluss: letzte fünf Sekunden ticken, dann geht alles hoch und jedes übrige Leben zählt
     const left = Math.ceil(LAST - T); if (left <= 5 && left > 0 && left !== lastTick) { lastTick = left; host.sfx(24); }
@@ -162,7 +173,7 @@
     if (L > 34 && clock - swoosh > 0.24) { swoosh = clock; host.sfx(0); }
     const near = (X, Y) => { const k = clamp(((X - f.x) * dx + (Y - f.y) * dy) / (L * L), 0, 1); return Math.hypot(f.x + dx * k - X, f.y + dy * k - Y); }, ang = Math.atan2(dy, dx);
     for (const b of bigs) if (b.on && b.age > 0.3 && b.cuts < b.need) { if (near(b.x, b.y) < b.r * 1.02) { f.acc += Math.min(L, b.r); if (f.acc > b.r * 0.85 && b.cool <= 0) { f.acc = 0; bigCut(b, clamp(x, b.x - b.r * 0.7, b.x + b.r * 0.7), clamp(y, b.y - b.r * 0.7, b.y + b.r * 0.7), ang); } } }
-    for (const o of cakes) if (o.on && !(o.m === 1 && o.age < 0.16) && !(safe > 0 && o.t === BURNT) && near(o.x, o.y) < o.r * (o.t === BURNT ? 0.66 : 1.12)) { cut(o, ang); if (dead) return; }
+    for (const o of cakes) if (o.on && !(o.m === 1 && o.age < 0.16) && !(o.t === BURNT && (safe > 0 || o.calm > 0)) && near(o.x, o.y) < o.r * (o.t === BURNT ? 0.66 : 1.12)) { cut(o, ang); if (dead) return; }
     f.x = x; f.y = y;
   }
   function touchUp(id) { const f = fing[id]; if (f) f.on = false; }
@@ -274,17 +285,20 @@
     for (const s of splats) if (s.t > 0) { c.globalAlpha = Math.min(0.85, s.t * 1.6); dot(c, s.c, s.x, s.y, 78 * s.z * (1.08 - 0.08 * s.t), s.a, 0); } c.globalAlpha = 1;
     for (const p of halves) if (p.on) half(c, p);
     for (const b of bigs) if (b.on) drawBigCake(c, b);
-    for (const o of cakes) if (o.on && o.x > -130 && o.x < W + 130 && o.y > -130) {
-      if (o.t === BURNT) { if (q > 0 || 1) glow(c, 0, o.x, o.y, o.r * (1.75 + 0.2 * Math.sin(clock * 11))); if (q > 1 && R0() < 0.25 && !o.zap) { const s = smoke[smokeI = (smokeI + 1) % smoke.length]; if (s.t <= 0) { s.x = o.x + R1() * 16; s.y = o.y - o.r * 0.4; s.vx = R1() * 30; s.vy = -90; s.t = 0.45; s.d = 1.5; s.z = 26; } } } else if (o.t >= GOLD) glow(c, o.t === ICE ? 2 : 1, o.x, o.y, o.r * (1.7 + 0.15 * Math.sin(clock * 8)));
-      c.save(); c.translate(o.x, o.y); if (o.m === 4) umbrella(c, o); c.rotate(o.a * RAD); if (o.m === 1 && o.age < 0.3) { const z = 0.35 + 0.65 * o.age / 0.3; c.scale(z, z); } cake(c, o.t, o.v, o.r); c.restore();
-    }
+    drawCakes(c, q, false);
     for (const s of slashes) if (s.t > 0) { c.globalAlpha = Math.min(1, s.t * 1.5); c.fillStyle = "#ffffff"; lens(c, s.x, s.y, s.a, s.l * (1.25 - 0.45 * s.t) * 0.62, 15 * s.t + 1); } c.globalAlpha = 1;
     for (let i = 0; i < bits.length; i += q > 0 ? 1 : 2) { const b = bits[i]; if (b.t > 0) { const z = 13 * b.z * Math.min(1, b.t * 3.5); if (z > 0.6) dot(c, b.c, b.x, b.y, z * 1.6, 0, 1); } }
     c.strokeStyle = "#ffffff"; for (const w of waves) if (w.t < 0.55) { const k = w.t / 0.55; c.globalAlpha = (1 - k) * 0.85; c.lineWidth = 34 * (1 - k) * w.z + 1; c.beginPath(); c.arc(w.x, w.y, (40 + 620 * (1 - (1 - k) * (1 - k))) * w.z, 0, TAU); c.stroke(); } c.globalAlpha = 1;
-    for (const f of fing) if (f.n > 1) blade(c, f);
+    drawCakes(c, q, true); for (const f of fing) if (f.n > 1) blade(c, f);
     for (const s of smoke) if (s.t > 0) { const k = s.t / s.d; c.globalAlpha = Math.min(1, k * 1.5) * 0.6; glow(c, 3, s.x, s.y, s.z * (1.9 - 0.9 * k)); } c.globalAlpha = 1;
     if (stars > 0 && q > 0) { c.fillStyle = "#fffbe0"; for (let i = 0; i < 26; i++) { const k = (1 - stars) * 1.1 - hash(i, 2) * 0.35; if (k < 0 || k > 0.75) continue; c.globalAlpha = 1 - k / 0.75; star(c, hash(i, 5) * W, (0.1 + 0.6 * hash(i, 6)) * H, 34 * (0.4 + hash(i, 7)) * (0.5 + k), 9 * (0.5 + k)); c.fill(); } c.globalAlpha = 1; }
     c.restore(); c.save(); hud(c); c.restore();
+  }
+  function drawCakes(c, q, burnt) {
+    for (const o of cakes) if (o.on && (o.t === BURNT) === burnt && o.x > -130 && o.x < W + 130 && o.y > -130) {
+      if (o.t === BURNT) { if (o.hot) { const z = 0.5 + 0.5 * Math.sin(clock * 30); glow(c, 0, o.x, o.y, o.r * 2.5); c.globalAlpha = 0.45 + 0.5 * z; glow(c, 1, o.x, o.y, o.r * 1.9); c.globalAlpha = 1; } else glow(c, 0, o.x, o.y, o.r * (1.75 + 0.2 * Math.sin(clock * 11))); if (q > 1 && R0() < 0.25 && !o.zap) { const s = smoke[smokeI = (smokeI + 1) % smoke.length]; if (s.t <= 0) { s.x = o.x + R1() * 16; s.y = o.y - o.r * 0.4; s.vx = R1() * 30; s.vy = -90; s.t = 0.45; s.d = 1.5; s.z = 26; } } } else if (o.t >= GOLD) glow(c, o.t === ICE ? 2 : 1, o.x, o.y, o.r * (1.7 + 0.15 * Math.sin(clock * 8)));
+      c.save(); c.translate(o.x, o.y); if (o.m === 4) umbrella(c, o); c.rotate(o.a * RAD); if (o.m === 1 && o.age < 0.3) { const z = 0.35 + 0.65 * o.age / 0.3; c.scale(z, z); } cake(c, o.t, o.v, o.r); c.restore();
+    }
   }
   function umbrella(c, o) {
     const r = o.r, top = -r * 2.5, rim = -r * 1.45, w = r * 1.25; c.strokeStyle = "#a9794a"; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -r * 0.8); c.lineTo(0, top - 8); c.stroke(); const f = o.t === BURNT ? "#54403c" : COL[(o.v + (o.p0 | 0)) % 4];
@@ -325,7 +339,8 @@
       { wave: Wave.SAW, f0: 180, f1: 1400, dur: 0.44, vol: 0.24, noise: 0.3, vibrato: 0.5 }, { wave: Wave.NOISE, f0: 1400, f1: 30, dur: 1.1, vol: 0.5, noise: 0.8 },                    // 16 Zünden, 17 Cakeplosion
       { wave: Wave.NOISE, f0: 1600, f1: 60, dur: 0.5, vol: 0.38, noise: 0.8 }, snip(3), snip(4), snip(5),                                                                              // 18 kleine Explosion, 19–21 Schnitt
       { wave: Wave.PULSE12, f0: 330, f1: 82, dur: 0.8, vol: 0.3, arp: [7, 4, 0, -5] }, { wave: Wave.SINE, f0: 240, f1: 90, dur: 0.18, vol: 0.2 },                                       // 22 Ende, 23 verfehlt
-      { wave: Wave.PULSE50, f0: 880, f1: 880, dur: 0.09, vol: 0.2 }, { wave: Wave.PULSE25, f0: 523, f1: 523, dur: 1, vol: 0.28, arp: [0, 4, 7, 12, 16, 19, 24], echo: 0.3 }            // 24 Ticken, 25 Schluss
+      { wave: Wave.PULSE50, f0: 880, f1: 880, dur: 0.09, vol: 0.2 }, { wave: Wave.PULSE25, f0: 523, f1: 523, dur: 1, vol: 0.28, arp: [0, 4, 7, 12, 16, 19, 24], echo: 0.3 },           // 24 Ticken, 25 Schluss
+      { wave: Wave.PULSE12, f0: 1500, f1: 620, dur: 0.16, vol: 0.26, noise: 0.25, arp: [0, 7] }                                                                                         // 26 Abpraller
     ],
     host: null, reset, update, render, touchDown, touchMove, touchUp, intensity: () => clamp(0.1 + T / END * 0.55 + hype * 0.35, 0, 1),
     debug: () => ({ cakes, bigs, stat, LEVEL, get T() { return T; }, set T(v) { T = v; while (planI < plan.length && plan[planI].t < v) planI++; }, get mult() { return mult; }, get lives() { return lives; }, get speed() { return speed; }, BURNT, GOLD, ICE, ROCKET, events: { snake, cross, ringsUp, rain, bigOne, trio, finale, toss, fan } })
