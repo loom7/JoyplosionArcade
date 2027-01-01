@@ -1,5 +1,5 @@
 {
- "version": "4.0.12",
+ "version": "4.0.13",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -36,7 +36,7 @@
    "blackhole",
    "monstertrucks",
    "laserlabyrinth",
-   "cakeworld",
+   "paintsiege",
    "balloon",
    "jellyskyscraper",
    "rubberballz",
@@ -52,7 +52,7 @@
    "arcticpenguins",
    "happyfuture",
    "sugardive",
-   "paintsiege"
+   "cakeworld"
   ]
  },
  "files": [
@@ -395,8 +395,8 @@
    "file": "games/cakeworld.js",
    "thumb": "thumbs/cakeworld.jpg",
    "portrait": false,
-   "howToDe": "Wische über die fliegenden Kuchen – aber nie über verbrannte!",
-   "howToEn": "Swipe across the flying cakes – but never the burnt ones!",
+   "howToDe": "Wische über die Kuchen, nie über verbrannte! Riesentorten ganz oft zerschneiden.",
+   "howToEn": "Swipe across the cakes, never the burnt ones! Slash giant cakes as often as you can.",
    "theme": {
     "bg": "#ffe3ee",
     "panel": "rgba(255,244,248,0.902)",
@@ -860,7 +860,7 @@
   "thumbs/blackhole.jpg": "1d4fde2bf5df04b9",
   "thumbs/monstertrucks.jpg": "0871c0a9932b7cef",
   "thumbs/laserlabyrinth.jpg": "a1bcddba98d598c7",
-  "thumbs/cakeworld.jpg": "3e87eb56ee43e8e4",
+  "thumbs/cakeworld.jpg": "97962eff78cf1554",
   "thumbs/balloon.jpg": "c19842779d4feeb1",
   "thumbs/jellyskyscraper.jpg": "7f821feca7b6827e",
   "thumbs/rubberballz.jpg": "0d947fc3bcd22210",
@@ -890,7 +890,7 @@
   "games/blackhole.js": "1e5d5cf5ceacc0d7",
   "games/monstertrucks.js": "b1997ab7c6d0bcd5",
   "games/laserlabyrinth.js": "8f2ec0d52942ff8f",
-  "games/cakeworld.js": "4ceb85061f218f74",
+  "games/cakeworld.js": "aea5451eb73857c0",
   "games/balloon.js": "2fa647b50ab3fd34",
   "games/jellyskyscraper.js": "ebebf1a828fa7733",
   "games/rubberballz.js": "182f0325c954cab6",
