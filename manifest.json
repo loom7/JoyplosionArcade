@@ -1,5 +1,5 @@
 {
- "version": "4.0.16",
+ "version": "4.0.17",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -877,7 +877,7 @@
   "thumbs/skyflip.jpg": "e55c1fef4b9022a6",
   "thumbs/arcticpenguins.jpg": "96814a31a47884ab",
   "thumbs/paintsiege.jpg": "e41855f4f2cf94f8",
-  "games/shaperunner.js": "5a400f0987742645",
+  "games/shaperunner.js": "2b8bf3cb4a1ab13d",
   "games/flowerpower.js": "559a4e0dcd6b24ef",
   "games/earthlike.js": "ea7b6d1526c05d88",
   "games/happyfuture.js": "e89bc42ed702fe63",
