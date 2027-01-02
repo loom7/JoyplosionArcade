@@ -1,5 +1,5 @@
 {
- "version": "4.0.17",
+ "version": "4.0.18",
  "bridge": 2,
  "settings": {
   "tempo": {
@@ -24,7 +24,7 @@
   },
   "reihenfolge": [
    "shaperunner",
-   "flowerpower",
+   "laserlabyrinth",
    "earthlike",
    "darkromance",
    "piratecannons",
@@ -35,7 +35,7 @@
    "planets",
    "blackhole",
    "monstertrucks",
-   "laserlabyrinth",
+   "flowerpower",
    "paintsiege",
    "balloon",
    "jellyskyscraper",
@@ -370,12 +370,12 @@
    "id": 12,
    "key": "laserlabyrinth",
    "title": "Laser Labyrinth",
-   "inspiredBy": "Pac-Man (1980)",
+   "inspiredBy": "Pac-Man (1980), Tomb of the Mask (2016)",
    "file": "games/laserlabyrinth.js",
    "thumb": "thumbs/laserlabyrinth.jpg",
    "portrait": false,
-   "howToDe": "Wische, um die Richtung zu wählen, sammle alle Energiepunkte und meide die Drohnen.",
-   "howToEn": "Swipe to steer, collect every energy dot and dodge the drones.",
+   "howToDe": "Wische: Du saust bis zur Wand. Alles Rote ist gefährlich.",
+   "howToEn": "Swipe to dash to the next wall. Everything red is deadly.",
    "theme": {
     "bg": "#05030f",
     "panel": "rgba(20,10,46,0.8)",
@@ -859,7 +859,7 @@
   "thumbs/planets.jpg": "ec755c27c3c22423",
   "thumbs/blackhole.jpg": "1d4fde2bf5df04b9",
   "thumbs/monstertrucks.jpg": "0871c0a9932b7cef",
-  "thumbs/laserlabyrinth.jpg": "a1bcddba98d598c7",
+  "thumbs/laserlabyrinth.jpg": "779c6ba78ccbb442",
   "thumbs/cakeworld.jpg": "36e3e6d535bb86f8",
   "thumbs/balloon.jpg": "c19842779d4feeb1",
   "thumbs/jellyskyscraper.jpg": "7f821feca7b6827e",
@@ -889,7 +889,7 @@
   "games/planets.js": "86a7ce0a173b1449",
   "games/blackhole.js": "1e5d5cf5ceacc0d7",
   "games/monstertrucks.js": "b1997ab7c6d0bcd5",
-  "games/laserlabyrinth.js": "8f2ec0d52942ff8f",
+  "games/laserlabyrinth.js": "bed507fb429563ea",
   "games/cakeworld.js": "4cb2907163c9c086",
   "games/balloon.js": "2fa647b50ab3fd34",
   "games/jellyskyscraper.js": "ebebf1a828fa7733",
